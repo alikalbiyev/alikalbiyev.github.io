@@ -32,10 +32,10 @@ function at(latitude, longitude, heading, width, depth, height) {
 }
 
 export const landmarks = [
-  { id: 'about', ...at(43, -34, 155, 0.66, 0.52, 0.93) },
-  { id: 'projects', ...at(-16, 38, -55, 0.79, 0.56, 0.87) },
-  { id: 'personal-info', ...at(-36, -116, 56, 0.71, 0.53, 0.91) },
-  { id: 'contact', ...at(17, 126, -92, 0.48, 0.39, 0.68) },
+  { id: 'about', label: 'About Me', name: 'the cottage', ...at(43, -34, 155, 0.66, 0.52, 0.93) },
+  { id: 'projects', label: 'Projects', name: 'the workshop', ...at(-16, 38, -55, 0.79, 0.56, 0.87) },
+  { id: 'personal-info', label: 'Personal Info', name: 'the library', ...at(-36, -116, 56, 0.71, 0.53, 0.91) },
+  { id: 'contact', label: 'Contact', name: 'the post office', ...at(17, 126, -92, 0.48, 0.39, 0.68) },
 ];
 
 export const pond = { up: direction(31, 57), radius: 0.112 };

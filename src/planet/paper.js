@@ -25,7 +25,7 @@ export function createPaperBatch() {
   const material = new MeshLambertMaterial({ flatShading: true });
   const pose = new Object3D();
 
-  function at(up, right, forward, center) {
+  function at(up, right, forward, center, landmarkId) {
     const base = new Matrix4().makeBasis(right, up, forward).setPosition(center);
     return (shape, color, position, scale, rotation = [0, 0, 0]) => {
       pose.position.set(...position);
@@ -33,23 +33,31 @@ export function createPaperBatch() {
       pose.rotation.set(...rotation);
       pose.updateMatrix();
       if (!parts.has(shape)) parts.set(shape, []);
-      parts.get(shape).push({ matrix: new Matrix4().multiplyMatrices(base, pose.matrix), color });
+      parts.get(shape).push({ matrix: new Matrix4().multiplyMatrices(base, pose.matrix), color, landmarkId });
     };
   }
 
   function build() {
     const group = new Group();
+    const landmarks = new Map();
     const tint = new Color();
     for (const [shape, instances] of parts) {
       const mesh = new InstancedMesh(geometries[shape], material, instances.length);
-      for (const [index, { matrix, color }] of instances.entries()) {
+      const owners = new Map();
+      mesh.userData.landmarks = owners;
+      for (const [index, { matrix, color, landmarkId }] of instances.entries()) {
         mesh.setMatrixAt(index, matrix);
         mesh.setColorAt(index, tint.set(color));
+        if (landmarkId) {
+          owners.set(index, landmarkId);
+          if (!landmarks.has(landmarkId)) landmarks.set(landmarkId, []);
+          landmarks.get(landmarkId).push({ mesh, index, color: tint.clone() });
+        }
       }
       mesh.computeBoundingSphere();
       group.add(mesh);
     }
-    return group;
+    return { group, landmarks };
   }
 
   return { at, build };

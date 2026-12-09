@@ -97,5 +97,5 @@ const designs = { about: cottage, projects: workshop, 'personal-info': library, 
 
 export function buildLandmark(batch, landmark, radius) {
   const { id, up, right, forward } = landmark;
-  designs[id](batch.at(up, right, forward, up.clone().multiplyScalar(radius)));
+  designs[id](batch.at(up, right, forward, up.clone().multiplyScalar(radius), id));
 }

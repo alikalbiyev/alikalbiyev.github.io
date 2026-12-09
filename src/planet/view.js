@@ -1,4 +1,5 @@
 import { DirectionalLight, HemisphereLight, OrthographicCamera, Scene, Vector3, WebGLRenderer } from 'three';
+import { createBuildingInteraction } from './building-interaction.js';
 import { createSurfaceCharacter } from './character.js';
 import { createPaperClouds } from './clouds.js';
 import { bindExploration } from './interaction.js';
@@ -27,6 +28,7 @@ function mountPlanet(stage, canvas) {
 
   const clouds = createPaperClouds();
   scene.add(...clouds.map(({ mesh }) => mesh));
+  const buildings = createBuildingInteraction(stage, { planet, character, camera, environment, clouds });
 
   let aspect = 1;
   const bound = new Vector3();
@@ -55,6 +57,9 @@ function mountPlanet(stage, canvas) {
       mesh.position.set(x * viewWidth, y * viewHeight, -1.5);
     }
 
+    scene.updateMatrixWorld();
+    camera.updateMatrixWorld();
+    buildings.update();
     renderer.render(scene, camera);
   }
 
@@ -69,7 +74,7 @@ function mountPlanet(stage, canvas) {
 
   const navigation = createNavigation(planet.geometry, environment.blockers);
   const movement = createPlanetMovement(planet, character, navigation);
-  bindExploration(stage.closest('.home'), { canvas, camera, planet, movement, render, resize });
+  bindExploration(stage.closest('.home'), { canvas, camera, planet, character, buildings, movement, render, resize });
   new ResizeObserver(resize).observe(stage);
   canvas.addEventListener('webglcontextrestored', resize);
 }

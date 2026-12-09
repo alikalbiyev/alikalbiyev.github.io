@@ -139,10 +139,22 @@ export function createPlanetMovement(planet, character, navigation) {
     return true;
   }
 
-  function reset() {
+  function pause() {
     hasNextDestination = false;
     waypoints = [];
     stop();
+  }
+
+  function restore({ position, orientation, planetRotation }) {
+    planet.quaternion.fromArray(planetRotation);
+    character.position.fromArray(position);
+    character.quaternion.fromArray(orientation);
+    heading.multiplyQuaternions(planet.quaternion, character.quaternion);
+    pause();
+  }
+
+  function reset() {
+    pause();
     planet.quaternion.copy(initialPlanetRotation);
     character.position.copy(initialPosition);
     character.quaternion.copy(initialCharacterRotation);
@@ -150,5 +162,5 @@ export function createPlanetMovement(planet, character, navigation) {
     gait.reset();
   }
 
-  return { walkTo, update, reset };
+  return { walkTo, update, reset, pause, restore };
 }

@@ -211,6 +211,79 @@ h1 {
   text-align: center;
 }
 
+.building-labels {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+}
+
+.building-label {
+  position: absolute;
+  left: clamp(4.5rem, var(--label-x), calc(100% - 4.5rem));
+  top: max(3.25rem, var(--label-y));
+  transform: translate(-50%, calc(-100% - 0.15rem));
+  padding: 0.26rem 0.6rem;
+  border: 1px solid var(--paper-edge);
+  border-radius: 4px 7px 5px 8px;
+  background: var(--cream);
+  box-shadow: 1px 2px 0 #534d302c;
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 650;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.building-enter:not([hidden]) {
+  display: block;
+  width: 100%;
+  min-height: 1.65rem;
+  margin-top: 0.15rem;
+  padding: 0.22rem 0.4rem;
+  border: 0;
+  border-radius: 3px 5px 4px 6px;
+  background: var(--sand);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.72rem;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.building-enter:hover {
+  background: #e5d6b5;
+}
+
+.world-transition, .world-arrival::before {
+  position: fixed;
+  z-index: 2;
+  inset: 0;
+  background: var(--cream);
+}
+
+.world-transition {
+  opacity: 0;
+}
+
+.world-arrival::before {
+  pointer-events: none;
+  animation: reveal-world-page 280ms ease-out both;
+  content: '';
+}
+
+@keyframes reveal-world-page {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world-arrival::before {
+    content: none;
+  }
+}
+
 .home.is-exploring {
   flex: 1;
   grid-template-columns: minmax(0, 1fr);

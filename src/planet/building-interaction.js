@@ -1,0 +1,152 @@
+import { Color, Raycaster, Sphere, Vector2, Vector3 } from 'three';
+import { landmarks } from './landscape.js';
+import { planetRadius, terrainRadiusAt } from './terrain.js';
+
+function owner(hit) {
+  return hit.object.userData.landmarks?.get(hit.instanceId);
+}
+
+function createLabel(layer, landmark, enter) {
+  const note = document.createElement('div');
+  note.className = 'building-label';
+  note.dataset.building = landmark.id;
+  note.hidden = true;
+
+  const title = document.createElement('span');
+  title.textContent = landmark.label;
+  const button = document.createElement('button');
+  button.className = 'building-enter';
+  button.type = 'button';
+  button.textContent = 'Enter';
+  button.setAttribute('aria-label', `Enter ${landmark.name}`);
+  button.hidden = true;
+  button.addEventListener('click', () => enter(landmark.id));
+  note.append(title, button);
+  layer.append(note);
+  return { note, button };
+}
+
+export function createBuildingInteraction(stage, { planet, character, camera, environment, clouds }) {
+  const layer = document.createElement('div');
+  layer.className = 'building-labels';
+  stage.append(layer);
+
+  const raycaster = new Raycaster();
+  const objects = [planet, ...environment.props, ...clouds.map(({ mesh }) => mesh)];
+  character.traverse(part => {
+    if (part.isMesh) objects.push(part);
+  });
+
+  const pointer = new Vector2();
+  const screen = new Vector3();
+  const position = new Vector3();
+  const up = new Vector3();
+  const view = new Vector3();
+  const sphere = new Sphere();
+  const tint = new Color();
+  const warmPaper = new Color('#fff0c8');
+  let active = false;
+  let hovered = null;
+  let onEnter;
+
+  function enter(id) {
+    const building = buildings.get(id);
+    if (!active || !isNearby(building)) return;
+    onEnter(building.id, position.copy(building.center).applyMatrix4(planet.matrixWorld));
+  }
+
+  const buildings = new Map(landmarks.map((landmark) => {
+    const ground = terrainRadiusAt(landmark.up);
+    const building = {
+      ...landmark,
+      center: landmark.up.clone().multiplyScalar(ground + landmark.height * 0.43),
+      roof: landmark.up.clone().multiplyScalar(ground + landmark.height + 0.08),
+      reach: Math.cos((Math.max(landmark.width, landmark.depth) / 2 + 0.43) / planetRadius),
+      bounds: Math.hypot(landmark.width * 0.64, landmark.depth * 0.65, landmark.height * 0.62),
+      highlighted: false,
+      ...createLabel(layer, landmark, enter),
+    };
+    return [landmark.id, building];
+  }));
+
+  function isNearby(building) {
+    return up.copy(character.position).normalize().dot(building.up) >= building.reach;
+  }
+
+  function highlight(building, nearby) {
+    if (building.highlighted === nearby) return;
+    building.highlighted = nearby;
+    for (const { mesh, index, color } of environment.buildingParts.get(building.id)) {
+      tint.copy(color);
+      if (nearby) tint.lerp(warmPaper, 0.095);
+      mesh.setColorAt(index, tint);
+      mesh.instanceColor.needsUpdate = true;
+    }
+  }
+
+  function isOccluded(building, point) {
+    pointer.set(screen.x, screen.y);
+    raycaster.setFromCamera(pointer, camera);
+    raycaster.far = position.copy(point).sub(raycaster.ray.origin).dot(raycaster.ray.direction) - 0.018;
+    const hidden = raycaster.intersectObjects(objects, false).some(hit => owner(hit) !== building.id);
+    raycaster.far = Infinity;
+    return hidden;
+  }
+
+  function update() {
+    camera.getWorldDirection(view);
+    for (const building of buildings.values()) {
+      const nearby = active && isNearby(building);
+      highlight(building, nearby);
+      const visible = active && (nearby || hovered === building.id)
+        && up.copy(building.up).transformDirection(planet.matrixWorld).dot(view) < -0.035;
+      if (!visible) {
+        building.note.hidden = true;
+        continue;
+      }
+
+      const point = sphere.center.copy(building.roof).applyMatrix4(planet.matrixWorld);
+      screen.copy(point).project(camera);
+      const offscreen = Math.abs(screen.x) > 1 || Math.abs(screen.y) > 1 || Math.abs(screen.z) > 1;
+      building.note.hidden = offscreen || isOccluded(building, point);
+      if (building.note.hidden) continue;
+
+      building.button.hidden = !nearby;
+      building.note.style.setProperty('--label-x', `${(screen.x + 1) * 50}%`);
+      building.note.style.setProperty('--label-y', `${(1 - screen.y) * 50}%`);
+    }
+  }
+
+  function pick(event) {
+    const { left, top, width, height } = stage.getBoundingClientRect();
+    pointer.set(((event.clientX - left - stage.clientLeft) / stage.clientWidth) * 2 - 1,
+      1 - ((event.clientY - top - stage.clientTop) / stage.clientHeight) * 2);
+    if (!width || !height || Math.abs(pointer.x) > 1 || Math.abs(pointer.y) > 1) return null;
+    raycaster.setFromCamera(pointer, camera);
+    const nearLandmark = [...buildings.values()].some((building) => {
+      sphere.center.copy(building.center).applyMatrix4(planet.matrixWorld);
+      sphere.radius = building.bounds;
+      return raycaster.ray.intersectsSphere(sphere);
+    });
+    if (!nearLandmark) return null;
+    const [hit] = raycaster.intersectObjects(objects, false);
+    return hit ? owner(hit) ?? null : null;
+  }
+
+  function hover(id) {
+    if (hovered === id) return false;
+    hovered = id;
+    return true;
+  }
+
+  return {
+    update, pick, hover, enter,
+    setActive(value) {
+      active = value;
+      hovered = null;
+    },
+    setEntryHandler(handler) {
+      onEnter = handler;
+    },
+  };
+}

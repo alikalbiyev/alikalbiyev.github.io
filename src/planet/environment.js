@@ -167,6 +167,7 @@ export function createEnvironment(spawn) {
 
   const group = new Group();
   group.name = 'Miniature papercraft landscape';
-  group.add(sheets.build(), batch.build(), shadows.build());
-  return { group, blockers };
+  const props = batch.build();
+  group.add(sheets.build(), props.group, shadows.build());
+  return { group, blockers, props: props.group.children, buildingParts: props.landmarks };
 }
