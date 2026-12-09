@@ -3,6 +3,7 @@ import {
   MeshLambertMaterial, Raycaster, Vector3,
 } from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { brushTexture, paintWash } from './pigment.js';
 
 export const planetRadius = 2.106;
 
@@ -74,32 +75,31 @@ export function createTerrainSampler(planet) {
   };
 }
 
+function soilCoverage(level, ramp) {
+  return MathUtils.smoothstep(level, 0.04, 0.11)
+    * (1 - MathUtils.smoothstep(level, 0.89, 0.96)) * (1 - ramp * 0.98);
+}
+
 function createTerrainPalette() {
   const width = 96;
   const height = 16;
   const pixels = new Uint8Array(width * height * 4);
-  const meadow = new Color('#87a950');
-  const grassTop = new Color('#a0b961');
-  const soil = new Color('#905637');
-  const cardboard = new Color('#d1a267');
+  const soil = new Color('#9f6747');
+  const cardboard = new Color('#d7ae77');
   const edgeColor = new Color();
-  const color = new Color();
 
   for (let row = 0; row < height; row++) {
     const ramp = row / (height - 1);
     for (let column = 0; column < width; column++) {
       const level = column / (width - 1);
-      const soilAmount = MathUtils.smoothstep(level, 0.04, 0.11)
-        * (1 - MathUtils.smoothstep(level, 0.89, 0.96)) * (1 - ramp * 0.98);
       const lowerBand = 1 - MathUtils.smoothstep(Math.abs(level - 0.28), 0.025, 0.08);
       const upperBand = 1 - MathUtils.smoothstep(Math.abs(level - 0.68), 0.035, 0.09);
-      edgeColor.copy(soil).lerp(cardboard, 0.16 + lowerBand * 0.48 + upperBand * 0.64);
-      color.copy(meadow).lerp(grassTop, level).lerp(edgeColor, soilAmount);
+      edgeColor.copy(soil).lerp(cardboard, 0.15 + lowerBand * 0.45 + upperBand * 0.56);
       const offset = (row * width + column) * 4;
-      pixels[offset] = Math.round(color.r * 255);
-      pixels[offset + 1] = Math.round(color.g * 255);
-      pixels[offset + 2] = Math.round(color.b * 255);
-      pixels[offset + 3] = 255;
+      pixels[offset] = Math.round(edgeColor.r * 255);
+      pixels[offset + 1] = Math.round(edgeColor.g * 255);
+      pixels[offset + 2] = Math.round(edgeColor.b * 255);
+      pixels[offset + 3] = Math.round(soilCoverage(level, ramp) * 255);
     }
   }
 
@@ -121,25 +121,55 @@ export function createPlanet() {
   const positions = geometry.getAttribute('position');
   const colors = new Float32Array(positions.count * 3);
   const coordinates = new Float32Array(positions.count * 2);
+  const brushCoordinates = new Float32Array(positions.count * 2);
   const direction = new Vector3();
   const sample = {};
+  const shade = new Color('#5d8b4c');
+  const meadow = new Color('#8cae57');
+  const sunlit = new Color('#b4c471');
+  const coolGrass = new Color('#5e9868');
+  const tint = new Color();
 
   for (let index = 0; index < positions.count; index++) {
     direction.fromBufferAttribute(positions, index).normalize();
     const { x, y, z } = direction;
     const { height, level, ramp } = sampleTerrain(direction, sample);
     const radius = planetRadius + height;
-    const patch = (1 + Math.sin(x * 5 + z * 2) * Math.cos(y * 5 - z * 2)) / 2;
-    colors.fill(1 - patch * 0.29, index * 3, index * 3 + 3);
+    // Paint large, seamless washes in sphere space, then give them a finer brush direction.
+    const field = paintWash(x * 3.8 + 0.34 * Math.sin(y * 5), y * 3.2 + 3.8, z * 3.6 + 1.5);
+    const wash = paintWash(x * 7 + z * 3 + 4, y * 8 - x * 2, z * 7 + 5);
+    const underpaint = paintWash(x * 4.1 + 9, y * 4.2, z * 4.1 - 5);
+    const light = MathUtils.smoothstep(field * 0.76 + wash * 0.24, 0.21, 0.80);
+    tint.copy(shade).lerp(meadow, MathUtils.smoothstep(light, 0, 0.66))
+      .lerp(sunlit, MathUtils.smoothstep(light, 0.62, 1) * 0.77 + level * 0.075)
+      .lerp(coolGrass, MathUtils.smoothstep(underpaint, 0.48, 0.80) * 0.36 * (1 - light * 0.5));
+    tint.toArray(colors, index * 3);
     coordinates[index * 2] = level;
     coordinates[index * 2 + 1] = ramp;
+    brushCoordinates[index * 2] = x * 3.05 + z * 1.64;
+    brushCoordinates[index * 2 + 1] = y * 3.85 + z * 1.83 - x * 0.48;
     positions.setXYZ(index, x * radius, y * radius, z * radius);
   }
 
   geometry.setAttribute('uv', new Float32BufferAttribute(coordinates, 2));
+  geometry.setAttribute('uv1', new Float32BufferAttribute(brushCoordinates, 2));
   geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
   geometry.computeVertexNormals();
 
-  const material = new MeshLambertMaterial({ map: createTerrainPalette(), vertexColors: true, flatShading: true });
+  const brush = brushTexture().clone();
+  brush.channel = 1;
+  brush.needsUpdate = true;
+  const material = new MeshLambertMaterial({
+    map: createTerrainPalette(), aoMap: brush, aoMapIntensity: 0.88, vertexColors: true, flatShading: true,
+  });
+  material.onBeforeCompile = (shader) => {
+    // Blend soil over the interpolated grass wash at the same point as the palette lookup.
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', '')
+      .replace('#include <color_fragment>', `
+        #include <color_fragment>
+        vec4 paintedSoil = texture2D(map, vMapUv);
+        diffuseColor.rgb = mix(diffuseColor.rgb, paintedSoil.rgb, paintedSoil.a);
+      `);
+  };
   return new Mesh(geometry, material);
 }

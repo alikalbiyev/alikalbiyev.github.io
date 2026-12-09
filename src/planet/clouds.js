@@ -1,4 +1,5 @@
-import { ExtrudeGeometry, Mesh, MeshLambertMaterial, Shape } from 'three';
+import { Color, ExtrudeGeometry, Float32BufferAttribute, MathUtils, Mesh, MeshLambertMaterial, Shape } from 'three';
+import { brushTexture, paintWash } from './pigment.js';
 
 const cloudPlacements = [
   { x: -0.36, y: 0.26, scale: 0.88, tilt: 0.12 },
@@ -27,9 +28,22 @@ export function createPaperClouds() {
 
   const geometry = new ExtrudeGeometry(outline, { depth: 0.07, bevelEnabled: false });
   geometry.translate(0, -0.12, -0.035);
+  const positions = geometry.getAttribute('position');
+  const colors = new Float32Array(positions.count * 3);
+  const dim = new Color('#d8e0d7');
+  const light = new Color('#fff6e1');
+  const tint = new Color();
+  for (let index = 0; index < positions.count; index++) {
+    const x = positions.getX(index);
+    const y = positions.getY(index);
+    const softEdge = MathUtils.smoothstep(y + paintWash(x * 3.4, y * 4.2, 1.8) * 0.14, -0.23, 0.27);
+    tint.copy(dim).lerp(light, 0.20 + softEdge * 0.80).toArray(colors, index * 3);
+  }
+  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
+
   const materials = [
-    new MeshLambertMaterial({ color: '#fff5df' }),
-    new MeshLambertMaterial({ color: '#c8b697' }),
+    new MeshLambertMaterial({ map: brushTexture(), vertexColors: true }),
+    new MeshLambertMaterial({ color: '#c5b69c', map: brushTexture(), vertexColors: true }),
   ];
 
   return cloudPlacements.map(({ x, y, scale, tilt }) => {

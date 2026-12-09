@@ -1,17 +1,55 @@
 import { Quaternion, Vector3 } from 'three';
 import { characterClearance } from './character.js';
-import { isBridgeLane, pond, river } from './landscape.js';
+import { bridges, isBridgeLane, pond, river } from './landscape.js';
 import { planetRadius } from './terrain.js';
 
-export function createNavigation(geometry, blockers) {
+function buildingPlanes(block) {
+  return [[block.right, block.width], [block.forward, block.depth]].flatMap(([axis, size]) => {
+    const plane = block.up.clone().multiplyScalar((size / 2 + characterClearance) / planetRadius);
+    return [plane.clone().add(axis), plane.sub(axis)];
+  });
+}
+
+function crossesBuilding(from, to, planes) {
+  // Normalizing a chord does not change the sign of a plane test on the sphere.
+  let entry = 0;
+  let exit = 1;
+  for (const plane of planes) {
+    const a = from.dot(plane);
+    const b = to.dot(plane);
+    if (a < 0 && b < 0) return false;
+    if (a < 0) entry = Math.max(entry, a / (a - b));
+    else if (b < 0) exit = Math.min(exit, a / (a - b));
+    if (entry > exit) return false;
+  }
+  return true;
+}
+
+function capSpan(from, tangent, angle, cap) {
+  const x = from.dot(cap.up);
+  const y = tangent.dot(cap.up);
+  const reach = x * x + y * y;
+  if (reach <= cap.edge ** 2) return null;
+  const center = Math.atan2(y, x);
+  const width = Math.acos(cap.edge / Math.sqrt(reach));
+  const first = Math.max(0, center - width);
+  const last = Math.min(angle, center + width);
+  return first < last ? [first, last] : null;
+}
+
+export function createNavigation(geometry, blockers, { decorativeCollisions = false } = {}) {
   const margin = characterClearance / planetRadius;
-  const solid = blockers.map(block => ({
+  const solid = blockers.filter(block => decorativeCollisions || !block.decorative).map(block => ({
     ...block, edge: Math.cos(block.radius + (block.right ? Math.SQRT2 : 1) * margin),
   }));
   const wet = [{ up: pond.up, width: pond.radius }, ...river]
     .map(({ up, width }) => ({ up, edge: Math.cos(width + margin) }));
-  const sample = new Vector3();
+  const rectangles = solid.filter(block => block.right).map(buildingPlanes);
+  const circles = solid.filter(block => !block.right);
   const axis = new Vector3();
+  const tangent = new Vector3();
+  const entry = new Vector3();
+  const exit = new Vector3();
   const turn = new Quaternion();
   let graph;
 
@@ -27,15 +65,41 @@ export function createNavigation(geometry, blockers) {
     return !wet.some(point => up.dot(point.up) > point.edge) || isBridgeLane(up);
   }
 
+  function fitsBridge(from, first, last) {
+    entry.copy(from).applyAxisAngle(axis, first);
+    exit.copy(from).applyAxisAngle(axis, last);
+    const within = (normal, limit) => {
+      const phase = Math.atan2(tangent.dot(normal), from.dot(normal));
+      const peak = (phase >= first && phase <= last) || (phase + Math.PI >= first && phase + Math.PI <= last)
+        || (phase - Math.PI >= first && phase - Math.PI <= last);
+      if (peak) return Math.hypot(from.dot(normal), tangent.dot(normal)) < limit;
+      return Math.max(Math.abs(entry.dot(normal)), Math.abs(exit.dot(normal))) < limit;
+    };
+
+    return bridges.some(bridge => entry.dot(bridge.up) > 0.96 && exit.dot(bridge.up) > 0.96
+      && within(bridge.across, bridge.laneAcross) && within(bridge.along, bridge.laneAlong));
+  }
+
   function clear(from, to) {
     const angle = from.angleTo(to);
     if (angle < 1e-7) return isWalkable(to);
     turn.setFromUnitVectors(from, to);
     axis.set(turn.x, turn.y, turn.z).normalize();
-    const steps = Math.ceil(angle / 0.012);
-    for (let step = 0; step <= steps; step++) {
-      sample.copy(from).applyAxisAngle(axis, step * angle / steps);
-      if (!isWalkable(sample)) return false;
+    if (angle > 2.8) {
+      const halfway = from.clone().applyAxisAngle(axis, angle * 0.5);
+      return clear(from, halfway) && clear(halfway, to);
+    }
+
+    if (rectangles.some(planes => crossesBuilding(from, to, planes))) return false;
+    tangent.crossVectors(axis, from).normalize();
+    for (const circle of circles) {
+      // A saved position inside scenery can step out if decorative collisions are re-enabled.
+      if (circle.decorative && from.dot(circle.up) > circle.edge && to.dot(circle.up) <= circle.edge) continue;
+      if (capSpan(from, tangent, angle, circle)) return false;
+    }
+    for (const water of wet) {
+      const span = capSpan(from, tangent, angle, water);
+      if (span && !fitsBridge(from, ...span)) return false;
     }
     return true;
   }
@@ -61,36 +125,40 @@ export function createNavigation(geometry, blockers) {
     return { vertices, neighbors };
   }
 
-  function nearest(up) {
-    let best = -1;
-    let alignment = Math.cos(0.16);
+  function connections(up) {
+    const connected = [];
+    const alignment = Math.cos(0.16);
     for (const [index, vertex] of graph.vertices.entries()) {
       const dot = vertex.dot(up);
       if (dot > alignment && graph.neighbors[index].size && clear(up, vertex)) {
-        alignment = dot;
-        best = index;
+        connected.push(index);
       }
     }
-    return best;
+    return connected;
   }
 
-  function search(start, end) {
+  function search(from, to) {
     const { vertices, neighbors } = graph;
-    const open = new Set([start]);
+    const open = new Set(connections(from));
+    const goals = new Set(connections(to));
+    if (!open.size || !goals.size) return [];
+
     const previous = new Int32Array(vertices.length).fill(-1);
     const cost = new Float64Array(vertices.length).fill(Infinity);
     const priority = new Float64Array(vertices.length).fill(Infinity);
-    cost[start] = 0;
-    priority[start] = vertices[start].distanceTo(vertices[end]);
+    for (const start of open) {
+      cost[start] = from.distanceTo(vertices[start]);
+      priority[start] = cost[start] + vertices[start].distanceTo(to);
+    }
 
     while (open.size) {
       let current = -1;
       for (const index of open) {
         if (current === -1 || priority[index] < priority[current]) current = index;
       }
-      if (current === end) {
+      if (goals.has(current)) {
         const route = [];
-        for (let index = end; index !== -1; index = previous[index]) route.push(vertices[index]);
+        for (let index = current; index !== -1; index = previous[index]) route.push(vertices[index]);
         return route.reverse();
       }
       open.delete(current);
@@ -100,7 +168,7 @@ export function createNavigation(geometry, blockers) {
         if (candidate >= cost[next] || !clear(vertices[current], vertices[next])) continue;
         previous[next] = current;
         cost[next] = candidate;
-        priority[next] = candidate + vertices[next].distanceTo(vertices[end]);
+        priority[next] = candidate + vertices[next].distanceTo(to);
         open.add(next);
       }
     }
@@ -112,10 +180,7 @@ export function createNavigation(geometry, blockers) {
     if (clear(from, to)) return [to.clone()];
 
     graph ??= buildGraph();
-    const start = nearest(from);
-    const end = nearest(to);
-    if (start < 0 || end < 0) return [];
-    const route = search(start, end);
+    const route = search(from, to);
     if (!route.length) return [];
     route.push(to.clone());
 
@@ -131,5 +196,5 @@ export function createNavigation(geometry, blockers) {
     return waypoints;
   }
 
-  return { isWalkable, findPath };
+  return { isWalkable, findPath, clear };
 }

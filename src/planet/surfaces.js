@@ -1,11 +1,13 @@
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh, MeshLambertMaterial, Vector3 } from 'three';
 import { offsetDirection, tangentFrame } from './landscape.js';
+import { brushTexture, paintWash } from './pigment.js';
 import { planetRadius } from './terrain.js';
 
 export function createSheets(radiusAt, transparent = false) {
   const positions = [];
   const colors = [];
   const indices = [];
+  const coordinates = [];
   const tint = new Color();
 
   function patch(rows) {
@@ -15,6 +17,10 @@ export function createSheets(radiusAt, transparent = false) {
         const radius = radiusAt(up) + lift;
         positions.push(up.x * radius, up.y * radius, up.z * radius);
         tint.set(color);
+        if (!transparent) {
+          tint.multiplyScalar(0.88 + paintWash(up.x * 11 + up.z * 4, up.y * 13, up.z * 9 + 6) * 0.20);
+          coordinates.push(up.x * 3.7 + up.z * 1.65, up.y * 4.7 + up.z * 1.90);
+        }
         colors.push(tint.r, tint.g, tint.b);
         if (transparent) colors.push(alpha);
       }
@@ -65,9 +71,11 @@ export function createSheets(radiusAt, transparent = false) {
     geometry.setIndex(indices);
     geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
     geometry.setAttribute('color', new Float32BufferAttribute(colors, transparent ? 4 : 3));
+    if (!transparent) geometry.setAttribute('uv', new Float32BufferAttribute(coordinates, 2));
     geometry.computeVertexNormals();
     return new Mesh(geometry, new MeshLambertMaterial({
       vertexColors: true, side: DoubleSide, flatShading: true, transparent, depthWrite: !transparent,
+      map: transparent ? null : brushTexture(),
     }));
   }
 

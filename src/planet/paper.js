@@ -2,6 +2,7 @@ import {
   BoxGeometry, Color, ConeGeometry, CylinderGeometry, DodecahedronGeometry, ExtrudeGeometry,
   Group, InstancedMesh, Matrix4, MeshLambertMaterial, Object3D, Shape,
 } from 'three';
+import { brushTexture } from './pigment.js';
 
 function prism(points) {
   const outline = new Shape();
@@ -23,6 +24,7 @@ export function createPaperBatch() {
   };
   const parts = new Map();
   const material = new MeshLambertMaterial({ flatShading: true });
+  const scenicMaterial = new MeshLambertMaterial({ flatShading: true, map: brushTexture() });
   const pose = new Object3D();
 
   function at(up, right, forward, center, landmarkId) {
@@ -42,20 +44,28 @@ export function createPaperBatch() {
     const landmarks = new Map();
     const tint = new Color();
     for (const [shape, instances] of parts) {
-      const mesh = new InstancedMesh(geometries[shape], material, instances.length);
-      const owners = new Map();
-      mesh.userData.landmarks = owners;
-      for (const [index, { matrix, color, landmarkId }] of instances.entries()) {
-        mesh.setMatrixAt(index, matrix);
-        mesh.setColorAt(index, tint.set(color));
-        if (landmarkId) {
-          owners.set(index, landmarkId);
-          if (!landmarks.has(landmarkId)) landmarks.set(landmarkId, []);
-          landmarks.get(landmarkId).push({ mesh, index, color: tint.clone() });
+      // Keep the original landmark material and apply the painted swatch only to scenery.
+      const subsets = [
+        [instances.filter(part => part.landmarkId), material],
+        [instances.filter(part => !part.landmarkId), scenicMaterial],
+      ];
+      for (const [pieces, finish] of subsets) {
+        if (!pieces.length) continue;
+        const mesh = new InstancedMesh(geometries[shape], finish, pieces.length);
+        const owners = new Map();
+        mesh.userData.landmarks = owners;
+        for (const [index, { matrix, color, landmarkId }] of pieces.entries()) {
+          mesh.setMatrixAt(index, matrix);
+          mesh.setColorAt(index, tint.set(color));
+          if (landmarkId) {
+            owners.set(index, landmarkId);
+            if (!landmarks.has(landmarkId)) landmarks.set(landmarkId, []);
+            landmarks.get(landmarkId).push({ mesh, index, color: tint.clone() });
+          }
         }
+        mesh.computeBoundingSphere();
+        group.add(mesh);
       }
-      mesh.computeBoundingSphere();
-      group.add(mesh);
     }
     return { group, landmarks };
   }

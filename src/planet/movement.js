@@ -2,12 +2,13 @@ import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { soleInset } from './character.js';
 import { createGait } from './gait.js';
 import { bridgeDeckHeight } from './landscape.js';
-import { createTerrainSampler, planetRadius } from './terrain.js';
+import { createTerrainSampler } from './terrain.js';
+import { createWalkRoute } from './walk-route.js';
 
 const walkingSpeed = 0.744;
 const acceleration = 3.6;
 const turnSpeed = 8;
-const arrivalTolerance = 0.002;
+const arrivalTolerance = 0.0042;
 
 export function createPlanetMovement(planet, character, navigation) {
   const groundRadius = createTerrainSampler(planet);
@@ -21,9 +22,14 @@ export function createPlanetMovement(planet, character, navigation) {
   const heading = initialPlanetRotation.clone().multiply(initialCharacterRotation);
   const desiredHeading = new Quaternion();
 
-  const targetDirection = new Vector3();
+  const requestedDestination = new Vector3();
   const nextDestination = new Vector3();
-  const axis = new Vector3();
+  const incoming = new Vector3();
+  const outgoing = new Vector3();
+  const lead = new Vector3();
+  const travelForward = new Vector3();
+  const ahead = new Vector3();
+  const rotatedUp = new Vector3();
   const forward = new Vector3();
   const right = new Vector3();
   const localUp = new Vector3();
@@ -32,11 +38,11 @@ export function createPlanetMovement(planet, character, navigation) {
   const basis = new Matrix4();
   const rotation = new Quaternion();
   const inversePlanetRotation = new Quaternion();
-  let remainingAngle = 0;
+  let route = null;
+  let distanceAlong = 0;
   let speed = 0;
   let settling = false;
   let hasNextDestination = false;
-  let waypoints = [];
 
   function idleDirections() {
     localUp.copy(character.position).normalize();
@@ -48,102 +54,113 @@ export function createPlanetMovement(planet, character, navigation) {
     gait.reset(localUp, headingRight);
   }
 
-  function aim(destination) {
-    targetDirection.copy(destination).applyQuaternion(planet.quaternion);
-    remainingAngle = targetDirection.angleTo(anchor);
-    if (remainingAngle < arrivalTolerance) return false;
-
-    rotation.setFromUnitVectors(targetDirection, anchor);
-    axis.set(rotation.x, rotation.y, rotation.z).normalize();
-
-    // The terrain rolls toward the anchor while the character faces the opposite way.
-    forward.crossVectors(anchor, axis).normalize();
-    right.crossVectors(anchor, forward).normalize();
-    desiredHeading.setFromRotationMatrix(basis.makeBasis(right, anchor, forward));
-    settling = false;
-    return true;
+  function planRoute(from, destination) {
+    const waypoints = navigation.findPath(from, destination);
+    if (!waypoints.length) return null;
+    return createWalkRoute(from, waypoints, navigation.clear);
   }
 
-  function continueRoute() {
-    while (waypoints.length) {
-      if (aim(waypoints.shift())) return true;
-    }
-    remainingAngle = 0;
-    speed = 0;
-    settling = true;
-    return true;
+  function startRoute(next) {
+    route = next?.length >= arrivalTolerance ? next : null;
+    distanceAlong = 0;
+    hasNextDestination = false;
+    settling = !route;
+    if (!route) speed = 0;
   }
 
-  function planRoute(destination) {
-    waypoints = navigation.findPath(localUp.copy(character.position).normalize(), destination);
-    return continueRoute();
+  function carryHeading(from, next) {
+    const distance = Math.min(speed * 0.2, next.length * 0.3, route.length - distanceAlong);
+    if (distance < 0.02) return next;
+    route.position(distanceAlong + distance, lead);
+    if (!navigation.clear(from, lead)) return next;
+
+    const waypoints = navigation.findPath(lead, requestedDestination);
+    if (!waypoints.length) return next;
+    const continued = createWalkRoute(from, [lead, ...waypoints], navigation.clear);
+    return continued.length <= next.length + 0.16 ? continued : next;
   }
 
   function walkTo(worldPoint) {
-    planet.worldToLocal(targetDirection.copy(worldPoint)).normalize();
-    if (!navigation.isWalkable(targetDirection)) return false;
-    nextDestination.copy(targetDirection);
-    if (speed > 0) {
-      hasNextDestination = true;
-      return true;
+    planet.worldToLocal(requestedDestination.copy(worldPoint)).normalize();
+    const from = character.position.clone().normalize();
+    let next = planRoute(from, requestedDestination);
+    if (!next) return false;
+
+    if (route && speed > 0.08) {
+      const change = route.direction(distanceAlong, incoming).angleTo(next.direction(0, outgoing));
+      if (change > 1.8 || next.length < arrivalTolerance) {
+        // A near reversal needs a short brake, but ordinary redirects keep moving.
+        nextDestination.copy(requestedDestination);
+        hasNextDestination = true;
+        return true;
+      }
+      if (change > 0.1) next = carryHeading(from, next);
     }
 
-    hasNextDestination = false;
-    return planRoute(nextDestination);
+    startRoute(next);
+    return true;
   }
 
   function update(deltaSeconds) {
-    if (deltaSeconds <= 0) return !!remainingAngle || settling;
-    if (!remainingAngle) {
+    if (deltaSeconds <= 0) return !!route || settling;
+    if (!route) {
       if (!settling) return false;
       idleDirections();
       settling = gait.update(deltaSeconds, 0, 0, 0, localUp, headingRight, headingRight);
       return settling;
     }
 
+    const distanceLeft = route.length - distanceAlong;
+    route.direction(distanceAlong, travelForward);
+    route.direction(distanceAlong + 0.14, ahead);
+    const bend = travelForward.angleTo(ahead);
+    forward.copy(travelForward).lerp(ahead, 0.35).applyQuaternion(planet.quaternion).projectOnPlane(anchor).normalize();
+    right.crossVectors(anchor, forward).normalize();
+    desiredHeading.setFromRotationMatrix(basis.makeBasis(right, anchor, forward));
+
     const turnLeft = heading.angleTo(desiredHeading);
     const turn = Math.min(turnSpeed * deltaSeconds, turnLeft * (1 - Math.exp(-14 * deltaSeconds)));
     if (turnLeft < 0.004) heading.copy(desiredHeading);
     else heading.rotateTowards(desiredHeading, turn);
-    const distanceLeft = remainingAngle * planetRadius;
-    // Brake before turning to a new destination, and ease down on the final step.
-    const alignment = 1 - MathUtils.smoothstep(heading.angleTo(desiredHeading), 0.12, 0.48);
-    const targetSpeed = hasNextDestination ? 0 : Math.min(walkingSpeed * alignment, Math.sqrt(2 * acceleration * distanceLeft));
+    const alignment = speed < 0.06
+      ? 1 - MathUtils.smoothstep(turnLeft, 0.16, 0.58)
+      : 1 - 0.48 * MathUtils.smoothstep(turnLeft, 0.30, 1.25);
+    const cornerPace = 1 - 0.46 * MathUtils.smoothstep(bend, 0.18, 1.35);
+    const targetSpeed = hasNextDestination ? 0
+      : Math.min(walkingSpeed * alignment, walkingSpeed * cornerPace, Math.sqrt(2 * acceleration * distanceLeft));
     const speedChange = acceleration * deltaSeconds;
     const nextSpeed = speed + MathUtils.clamp(targetSpeed - speed, -speedChange, speedChange);
     const distance = Math.min(distanceLeft, (speed + nextSpeed) * 0.5 * deltaSeconds);
     speed = nextSpeed;
 
-    const step = distance / planetRadius;
-    planet.quaternion.premultiply(rotation.setFromAxisAngle(axis, step)).normalize();
-    remainingAngle = distance >= distanceLeft - 1e-8 ? 0 : remainingAngle - step;
-
-    // Undo the globe's rotation for the character so its world-space anchor stays fixed.
+    distanceAlong += distance;
+    route.position(distanceAlong, localUp);
+    // Roll the next point under the fixed world-space anchor, even on a curved route.
+    rotatedUp.copy(localUp).applyQuaternion(planet.quaternion).normalize();
+    planet.quaternion.premultiply(rotation.setFromUnitVectors(rotatedUp, anchor)).normalize();
     inversePlanetRotation.copy(planet.quaternion).invert();
-    localUp.copy(anchor).applyQuaternion(inversePlanetRotation);
     character.position.copy(localUp).multiplyScalar(sampleRadius(localUp) - soleInset);
     character.quaternion.multiplyQuaternions(inversePlanetRotation, heading);
 
-    localRight.copy(right).applyQuaternion(inversePlanetRotation);
+    route.direction(distanceAlong, travelForward);
+    localRight.crossVectors(localUp, travelForward).normalize();
     headingRight.set(1, 0, 0).applyQuaternion(character.quaternion);
-    gait.update(deltaSeconds, distance, remainingAngle * planetRadius, speed / walkingSpeed, localUp, localRight, headingRight);
+    const remaining = Math.max(0, route.length - distanceAlong);
+    gait.update(deltaSeconds, distance, remaining, speed / walkingSpeed, localUp, localRight, headingRight);
 
-    if (hasNextDestination && (!speed || !remainingAngle)) {
-      hasNextDestination = false;
+    if (hasNextDestination && (!speed || remaining < 1e-8)) {
       speed = 0;
-      return planRoute(nextDestination);
-    }
-    if (!remainingAngle) {
-      speed = 0;
-      return continueRoute();
+      startRoute(planRoute(localUp.clone(), nextDestination));
+    } else if (remaining < 1e-8) {
+      startRoute(null);
     }
     return true;
   }
 
   function pause() {
     hasNextDestination = false;
-    waypoints = [];
-    remainingAngle = 0;
+    route = null;
+    distanceAlong = 0;
     speed = 0;
     settling = false;
     resetGait();

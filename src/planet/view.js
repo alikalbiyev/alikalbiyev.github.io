@@ -102,7 +102,7 @@ function mountPlanet(stage, canvas) {
     render();
   }
 
-  const navigation = createNavigation(planet.geometry, environment.blockers);
+  const navigation = createNavigation(planet.geometry, environment.blockers, { decorativeCollisions: false });
   const movement = createPlanetMovement(planet, character, navigation);
   bindExploration(stage.closest('.home'), { canvas, camera, planet, character, buildings, movement, render, resize, setCameraMode });
   new ResizeObserver(resize).observe(stage);

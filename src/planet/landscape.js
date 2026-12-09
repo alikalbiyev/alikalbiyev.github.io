@@ -56,6 +56,8 @@ export const bridges = [37, 73].map((index) => {
   const halfWidth = 0.163;
   return {
     up, along, across, halfLength, halfWidth,
+    laneAcross: Math.sin((halfLength + 0.07) / planetRadius),
+    laneAlong: Math.sin((halfWidth - 0.068) / planetRadius),
     near: offsetDirection(up, across, -halfLength), far: offsetDirection(up, across, halfLength),
   };
 });
@@ -102,8 +104,8 @@ export function isBridgeLane(up) {
   return bridges.some((bridge) => {
     const facing = up.dot(bridge.up);
     return facing > 0.96
-      && Math.abs(up.dot(bridge.across)) < Math.sin((bridge.halfLength + 0.07) / planetRadius)
-      && Math.abs(up.dot(bridge.along)) < Math.sin((bridge.halfWidth - 0.068) / planetRadius);
+      && Math.abs(up.dot(bridge.across)) < bridge.laneAcross
+      && Math.abs(up.dot(bridge.along)) < bridge.laneAlong;
   });
 }
 
