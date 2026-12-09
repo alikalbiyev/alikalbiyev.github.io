@@ -95,7 +95,7 @@ h1 {
   padding-block: clamp(1.5rem, 6vw, 4rem);
 }
 
-.intro, .placeholder-page {
+.intro, .scrapbook-page {
   padding: clamp(1.5rem, 4vw, 3rem);
 }
 
@@ -192,10 +192,109 @@ h1 {
   transform: rotate(2deg);
 }
 
-.placeholder-page {
+.scrapbook-page {
   flex: 1;
   min-height: 18rem;
   margin-block: clamp(1.5rem, 5vw, 3.5rem);
+}
+
+.scrapbook-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: clamp(1.75rem, 4vw, 2.75rem);
+}
+
+.return-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--paper-edge);
+  border-radius: 5px 8px 5px 7px;
+  background: #fffdf5;
+  font-size: 0.9rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.return-button:hover {
+  background: var(--sand);
+}
+
+.scrapbook-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1.25rem, 3vw, 2rem);
+}
+
+.project-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.scrapbook-card {
+  position: relative;
+  padding: clamp(1rem, 2.5vw, 1.6rem);
+  border: 1px solid var(--paper-edge);
+  border-radius: 4px 7px 5px 6px;
+  background: #fffdf5;
+  box-shadow: 2px 3px var(--sand), 3px 5px #c8b99980;
+}
+
+.scrapbook-card::before {
+  position: absolute;
+  top: -0.5rem;
+  left: 1.15rem;
+  width: 2.75rem;
+  height: 0.9rem;
+  background: #e4cc9bbf;
+  transform: rotate(-5deg);
+  content: '';
+}
+
+.scrapbook-card:nth-child(even)::before {
+  transform: rotate(4deg);
+}
+
+.scrapbook-card h2 {
+  font-size: clamp(1.25rem, 2.5vw, 1.65rem);
+  font-weight: normal;
+  line-height: 1.2;
+}
+
+.scrapbook-card p {
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.project-grid .scrapbook-card {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 3;
+  row-gap: 0.75rem;
+}
+
+.project-grid .scrapbook-card p {
+  margin-top: 0;
+}
+
+.project-image {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 8 / 5;
+  padding: 0.5rem;
+  border: 1px dashed #a9bcc0;
+  border-radius: 3px;
+  background: #e7eff0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
+  object-fit: cover;
 }
 
 .site-footer {
@@ -224,7 +323,17 @@ h1 {
   height: 1.2rem;
 }
 
+@media (max-width: 55rem) {
+  .project-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 44rem) {
+  .scrapbook-grid {
+    grid-template-columns: 1fr;
+  }
+
   .home {
     grid-template-columns: 1fr;
   }
