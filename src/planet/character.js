@@ -1,8 +1,10 @@
 import {
   AnimationClip, BoxGeometry, Group, InterpolateSmooth, Matrix4, Mesh, MeshLambertMaterial,
-  NumberKeyframeTrack, Raycaster, Vector3,
+  NumberKeyframeTrack, Vector3,
 } from 'three';
-import { terrainRadiusAt } from './terrain.js';
+import { createTerrainSampler } from './terrain.js';
+
+export const soleInset = 0.005;
 
 const palette = {
   skin: '#f1bd96',
@@ -81,13 +83,8 @@ export function createCharacter() {
 export function createSurfaceCharacter(planet) {
   const character = createCharacter();
   const up = new Vector3(0.14, 0.84, 0.5).normalize();
-  const radius = terrainRadiusAt(up);
-  const origin = planet.localToWorld(up.clone().multiplyScalar(radius + 0.25));
-  const inward = planet.getWorldPosition(new Vector3()).sub(origin).normalize();
-  const [surface] = new Raycaster(origin, inward).intersectObject(planet, false);
-
-  character.position.copy(surface ? planet.worldToLocal(surface.point) : up.clone().multiplyScalar(radius));
-  character.position.addScaledVector(up, -0.005);
+  const radiusAt = createTerrainSampler(planet);
+  character.position.copy(up).multiplyScalar(radiusAt(up) - soleInset);
 
   // Keep the soles tangent to the planet and turn the face toward the viewer.
   const forward = new Vector3(0, 0, 1).projectOnPlane(up).normalize().applyAxisAngle(up, -0.15);

@@ -1,6 +1,8 @@
 import { DirectionalLight, HemisphereLight, OrthographicCamera, Scene, WebGLRenderer } from 'three';
 import { createSurfaceCharacter } from './character.js';
 import { createPaperClouds } from './clouds.js';
+import { bindExploration } from './interaction.js';
+import { createPlanetMovement } from './movement.js';
 import { createPlanet } from './terrain.js';
 
 function mountPlanet(stage, canvas) {
@@ -15,13 +17,18 @@ function mountPlanet(stage, canvas) {
 
   const planet = createPlanet();
   planet.position.y = -0.1;
-  planet.add(createSurfaceCharacter(planet));
+  const character = createSurfaceCharacter(planet);
+  planet.add(character);
   scene.add(planet);
 
   const clouds = createPaperClouds();
   scene.add(...clouds.map(({ mesh }) => mesh));
 
   function render() {
+    renderer.render(scene, camera);
+  }
+
+  function resize() {
     const { clientWidth: width, clientHeight: height } = stage;
     if (!width || !height) return;
 
@@ -40,11 +47,13 @@ function mountPlanet(stage, canvas) {
     }
 
     renderer.setDrawingBufferSize(width, height, Math.min(window.devicePixelRatio, 1.75));
-    renderer.render(scene, camera);
+    render();
   }
 
-  new ResizeObserver(render).observe(stage);
-  canvas.addEventListener('webglcontextrestored', render);
+  const movement = createPlanetMovement(planet, character);
+  bindExploration(stage.closest('.home'), { canvas, camera, planet, movement, render, resize });
+  new ResizeObserver(resize).observe(stage);
+  canvas.addEventListener('webglcontextrestored', resize);
 }
 
 const stage = document.querySelector('.planet-stage');

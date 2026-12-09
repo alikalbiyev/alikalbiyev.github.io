@@ -1,5 +1,5 @@
 import {
-  Color, Float32BufferAttribute, IcosahedronGeometry, MathUtils, Mesh, MeshLambertMaterial, Vector3,
+  Color, Float32BufferAttribute, IcosahedronGeometry, MathUtils, Mesh, MeshLambertMaterial, Raycaster, Vector3,
 } from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -25,6 +25,23 @@ export function terrainRadiusAt(direction) {
     radius += height * MathUtils.smoothstep(direction.dot(axis), edge, 1);
   }
   return radius;
+}
+
+export function createTerrainSampler(planet) {
+  const raycaster = new Raycaster();
+  const { origin, direction: rayDirection } = raycaster.ray;
+  const hits = [];
+
+  return (direction) => {
+    const radius = terrainRadiusAt(direction);
+    planet.localToWorld(origin.copy(direction).multiplyScalar(radius + 0.25));
+    planet.getWorldPosition(rayDirection).sub(origin).normalize();
+
+    hits.length = 0;
+    raycaster.intersectObject(planet, false, hits);
+    const [surface] = hits;
+    return surface ? planet.worldToLocal(surface.point).length() : radius;
+  };
 }
 
 export function createPlanet() {

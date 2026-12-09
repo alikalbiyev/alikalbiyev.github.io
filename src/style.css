@@ -29,7 +29,7 @@ a {
   color: inherit;
 }
 
-a:focus-visible {
+a:focus-visible, button:focus-visible {
   outline: 2px solid var(--button);
   outline-offset: 4px;
 }
@@ -152,16 +152,23 @@ h1 {
   align-items: center;
   min-height: 3rem;
   padding-inline: 1.15rem;
+  border: 0;
   border-radius: 6px 10px 7px 9px;
   background: var(--button);
   box-shadow: 2px 3px 0 #acbbbc;
   color: #fffdf6;
+  font: inherit;
   font-weight: 650;
-  text-decoration: none;
+  cursor: pointer;
 }
 
-.explore-button:hover {
+.explore-button:enabled:hover {
   background: var(--ink);
+}
+
+.explore-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
 .planet-space {
@@ -202,6 +209,58 @@ h1 {
   margin: 0;
   transform: translateY(-50%);
   text-align: center;
+}
+
+.home.is-exploring {
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  width: calc(100% - clamp(1rem, 5vw, 3rem));
+  margin-block: 0;
+  padding-block: clamp(0.75rem, 2vw, 1.5rem);
+}
+
+.is-exploring .intro {
+  display: none;
+}
+
+.is-exploring .planet-space {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0.45rem;
+  min-height: 0;
+  padding: 0.45rem;
+}
+
+.exploration-controls:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  padding: 0.25rem 0.4rem;
+}
+
+.exploration-controls p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.exit-exploration {
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.is-exploring .planet-stage {
+  position: relative;
+  inset: auto;
+  min-height: 15rem;
+}
+
+.is-exploring .planet-canvas {
+  cursor: crosshair;
+  touch-action: manipulation;
 }
 
 .scrapbook-page {
