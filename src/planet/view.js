@@ -1,6 +1,6 @@
 import {
   Box3, CircleGeometry, DirectionalLight, Float32BufferAttribute, HemisphereLight, Mesh, MeshBasicMaterial,
-  OrthographicCamera, Scene, Vector3, WebGLRenderer,
+  OrthographicCamera, Scene, Sphere, Vector3, WebGLRenderer,
 } from 'three';
 import { createBuildingInteraction } from './building-interaction.js';
 import { characterScale, createSurfaceCharacter } from './character.js';
@@ -12,6 +12,8 @@ import { createPlanetMovement } from './movement.js';
 import { createNavigation } from './navigation.js';
 import { createPlanet, planetRadius } from './terrain.js';
 import { createGlobeTracking } from './tracking.js';
+
+const explorationCameraHeight = 1.23;
 
 function createContactShadow() {
   const geometry = new CircleGeometry(0.184 * characterScale, 24).rotateX(-Math.PI / 2);
@@ -46,7 +48,10 @@ function mountPlanet(stage, canvas) {
   planet.updateMatrixWorld(true);
   const { max: signpostTop } = new Box3().setFromObject(environment.signpost, true);
 
-  const clouds = createPaperClouds();
+  // Center a conservative bound on the rotation pivot using the complete modeled world.
+  const worldBounds = new Box3().setFromObject(planet).getBoundingSphere(new Sphere());
+  const worldReach = worldBounds.radius + worldBounds.center.distanceTo(planet.position);
+  const clouds = createPaperClouds(planet.position.z - worldReach - 0.25);
   scene.add(...clouds.map(({ mesh }) => mesh));
   const buildings = createBuildingInteraction(stage, { planet, character, camera, environment, clouds });
 
@@ -58,7 +63,7 @@ function mountPlanet(stage, canvas) {
 
   function setCameraMode(active) {
     exploring = active;
-    camera.position.set(0, active ? 1.23 : 0, 8);
+    camera.position.set(0, active ? explorationCameraHeight : 0, 8);
     camera.quaternion.identity();
     camera.zoom = 1;
   }
@@ -86,8 +91,9 @@ function mountPlanet(stage, canvas) {
     camera.bottom = -viewHeight / 2;
     camera.updateProjectionMatrix();
 
-    for (const { mesh, x, y } of clouds) {
-      mesh.position.set(x * viewWidth, y * viewHeight, -1.5);
+    for (const { mesh, x, y, skyY } of clouds) {
+      mesh.position.x = x * viewWidth;
+      mesh.position.y = exploring ? explorationCameraHeight + skyY * viewHeight : y * viewHeight;
     }
 
     groundUp.copy(character.position).normalize();

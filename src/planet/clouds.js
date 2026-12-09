@@ -1,13 +1,13 @@
-import { Color, ExtrudeGeometry, Float32BufferAttribute, MathUtils, Mesh, MeshLambertMaterial, Shape } from 'three';
+import { Box3, Color, ExtrudeGeometry, Float32BufferAttribute, MathUtils, Mesh, MeshLambertMaterial, Shape } from 'three';
 import { brushTexture, paintWash } from './pigment.js';
 
 const cloudPlacements = [
-  { x: -0.36, y: 0.26, scale: 0.88, tilt: 0.12 },
-  { x: 0.34, y: 0.33, scale: 0.72, tilt: -0.11 },
-  { x: 0.35, y: -0.29, scale: 0.78, tilt: 0.1 },
+  { x: -0.36, y: 0.26, skyY: 0.30, scale: 0.88, tilt: 0.12 },
+  { x: 0.34, y: 0.33, skyY: 0.36, scale: 0.72, tilt: -0.11 },
+  { x: 0.35, y: -0.29, skyY: 0.08, scale: 0.78, tilt: 0.1 },
 ];
 
-export function createPaperClouds() {
+export function createPaperClouds(backdropZ) {
   const outline = new Shape();
   outline.moveTo(-0.68, -0.06);
   outline.lineTo(-0.59, 0.06);
@@ -46,10 +46,12 @@ export function createPaperClouds() {
     new MeshLambertMaterial({ color: '#c5b69c', map: brushTexture(), vertexColors: true }),
   ];
 
-  return cloudPlacements.map(({ x, y, scale, tilt }) => {
+  const bounds = new Box3();
+  return cloudPlacements.map(({ x, y, skyY, scale, tilt }) => {
     const mesh = new Mesh(geometry, materials);
     mesh.scale.setScalar(scale);
     mesh.rotation.set(-0.28, 0.24, tilt);
-    return { mesh, x, y };
+    mesh.position.z = backdropZ - bounds.setFromObject(mesh, true).max.z;
+    return { mesh, x, y, skyY };
   });
 }
