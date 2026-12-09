@@ -1,6 +1,7 @@
 import { AnimationMixer, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { soleInset } from './character.js';
 import { createGait, strideLength } from './gait.js';
+import { bridgeDeckHeight } from './landscape.js';
 import { createTerrainSampler, planetRadius } from './terrain.js';
 
 const walkingSpeed = 0.62;
@@ -8,8 +9,9 @@ const acceleration = 3.2;
 const turnSpeed = 8;
 const arrivalTolerance = 0.002;
 
-export function createPlanetMovement(planet, character) {
-  const sampleRadius = createTerrainSampler(planet);
+export function createPlanetMovement(planet, character, navigation) {
+  const groundRadius = createTerrainSampler(planet);
+  const sampleRadius = direction => groundRadius(direction) + bridgeDeckHeight(direction);
   const gait = createGait(character, sampleRadius);
   const mixer = new AnimationMixer(character);
   const walk = mixer.clipAction('walk');
@@ -36,6 +38,7 @@ export function createPlanetMovement(planet, character) {
   let speed = 0;
   let strideDistance = 0;
   let hasNextDestination = false;
+  let waypoints = [];
 
   function stop() {
     remainingAngle = 0;
@@ -66,15 +69,30 @@ export function createPlanetMovement(planet, character) {
     return true;
   }
 
+  function continueRoute() {
+    while (waypoints.length) {
+      if (aim(waypoints.shift())) return true;
+    }
+    stop();
+    return false;
+  }
+
+  function planRoute(destination) {
+    waypoints = navigation.findPath(localUp.copy(character.position).normalize(), destination);
+    return continueRoute();
+  }
+
   function walkTo(worldPoint) {
-    planet.worldToLocal(nextDestination.copy(worldPoint)).normalize();
+    planet.worldToLocal(targetDirection.copy(worldPoint)).normalize();
+    if (!navigation.isWalkable(targetDirection)) return false;
+    nextDestination.copy(targetDirection);
     if (speed > 0) {
       hasNextDestination = true;
       return true;
     }
 
     hasNextDestination = false;
-    return aim(nextDestination);
+    return planRoute(nextDestination);
   }
 
   function update(deltaSeconds) {
@@ -112,14 +130,18 @@ export function createPlanetMovement(planet, character) {
     if (hasNextDestination && (!speed || !remainingAngle)) {
       hasNextDestination = false;
       speed = 0;
-      return aim(nextDestination);
+      return planRoute(nextDestination);
     }
-    if (!remainingAngle) stop();
-    return remainingAngle > 0;
+    if (!remainingAngle) {
+      speed = 0;
+      return continueRoute();
+    }
+    return true;
   }
 
   function reset() {
     hasNextDestination = false;
+    waypoints = [];
     stop();
     planet.quaternion.copy(initialPlanetRotation);
     character.position.copy(initialPosition);

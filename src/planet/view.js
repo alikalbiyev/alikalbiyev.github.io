@@ -1,8 +1,11 @@
-import { DirectionalLight, HemisphereLight, OrthographicCamera, Scene, WebGLRenderer } from 'three';
+import { DirectionalLight, HemisphereLight, OrthographicCamera, Scene, Vector3, WebGLRenderer } from 'three';
 import { createSurfaceCharacter } from './character.js';
 import { createPaperClouds } from './clouds.js';
 import { bindExploration } from './interaction.js';
+import { createEnvironment } from './environment.js';
+import { landmarks } from './landscape.js';
 import { createPlanetMovement } from './movement.js';
+import { createNavigation } from './navigation.js';
 import { createPlanet, planetRadius } from './terrain.js';
 
 function mountPlanet(stage, canvas) {
@@ -18,24 +21,30 @@ function mountPlanet(stage, canvas) {
   const planet = createPlanet();
   planet.position.y = -0.1;
   const character = createSurfaceCharacter(planet);
-  planet.add(character);
+  const environment = createEnvironment(character.position.clone().normalize());
+  planet.add(character, environment.group);
   scene.add(planet);
 
   const clouds = createPaperClouds();
   scene.add(...clouds.map(({ mesh }) => mesh));
 
+  let aspect = 1;
+  const bound = new Vector3();
+
   function render() {
-    renderer.render(scene, camera);
-  }
-
-  function resize() {
-    const { clientWidth: width, clientHeight: height } = stage;
-    if (!width || !height) return;
-
-    const frameSize = planetRadius * 2 + 1.03;
-    const aspect = width / height;
-    const viewWidth = frameSize * Math.max(1, aspect);
-    const viewHeight = frameSize * Math.max(1, 1 / aspect);
+    const horizontal = Math.max(1, aspect);
+    const vertical = Math.max(1, 1 / aspect);
+    let halfFrame = planetRadius + 0.68;
+    for (const landmark of landmarks) {
+      bound.copy(landmark.up).applyQuaternion(planet.quaternion);
+      const radius = planetRadius + 0.15 + landmark.height;
+      const padding = Math.hypot(landmark.width, landmark.depth) / 2;
+      const x = Math.abs(bound.x * radius) + padding * Math.sqrt(Math.max(0, 1 - bound.x ** 2));
+      const y = Math.abs(bound.y * radius + planet.position.y) + padding * Math.sqrt(Math.max(0, 1 - bound.y ** 2));
+      halfFrame = Math.max(halfFrame, (x + 0.11) / horizontal, (y + 0.11) / vertical);
+    }
+    const viewWidth = halfFrame * 2 * horizontal;
+    const viewHeight = halfFrame * 2 * vertical;
     camera.left = -viewWidth / 2;
     camera.right = viewWidth / 2;
     camera.top = viewHeight / 2;
@@ -46,11 +55,20 @@ function mountPlanet(stage, canvas) {
       mesh.position.set(x * viewWidth, y * viewHeight, -1.5);
     }
 
+    renderer.render(scene, camera);
+  }
+
+  function resize() {
+    const { clientWidth: width, clientHeight: height } = stage;
+    if (!width || !height) return;
+
+    aspect = width / height;
     renderer.setDrawingBufferSize(width, height, Math.min(window.devicePixelRatio, 1.75));
     render();
   }
 
-  const movement = createPlanetMovement(planet, character);
+  const navigation = createNavigation(planet.geometry, environment.blockers);
+  const movement = createPlanetMovement(planet, character, navigation);
   bindExploration(stage.closest('.home'), { canvas, camera, planet, movement, render, resize });
   new ResizeObserver(resize).observe(stage);
   canvas.addEventListener('webglcontextrestored', resize);
