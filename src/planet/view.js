@@ -3,7 +3,7 @@ import { createSurfaceCharacter } from './character.js';
 import { createPaperClouds } from './clouds.js';
 import { bindExploration } from './interaction.js';
 import { createPlanetMovement } from './movement.js';
-import { createPlanet } from './terrain.js';
+import { createPlanet, planetRadius } from './terrain.js';
 
 function mountPlanet(stage, canvas) {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
@@ -32,7 +32,7 @@ function mountPlanet(stage, canvas) {
     const { clientWidth: width, clientHeight: height } = stage;
     if (!width || !height) return;
 
-    const frameSize = 4.2;
+    const frameSize = planetRadius * 2 + 1.03;
     const aspect = width / height;
     const viewWidth = frameSize * Math.max(1, aspect);
     const viewHeight = frameSize * Math.max(1, 1 / aspect);

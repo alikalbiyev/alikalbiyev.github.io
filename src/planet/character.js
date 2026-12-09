@@ -35,6 +35,7 @@ function addBlock(parent, material, size, position) {
   block.scale.set(...size);
   block.position.set(...position);
   parent.add(block);
+  return block;
 }
 
 function addPivot(parent, name, x, y) {
@@ -67,9 +68,10 @@ export function createCharacter() {
     addBlock(arm, 'skin', [0.067, 0.075, 0.079], [0, -0.122, 0]);
 
     const leg = addPivot(character, `${name}Leg`, side * 0.058, 0.18);
-    addBlock(leg, 'trousers', [0.102, 0.129, 0.107], [0, -0.061, 0]);
-    addBlock(leg, 'boots', [0.107, 0.044, 0.137], [0, -0.142, 0.016]);
-    addBlock(leg, 'trim', [0.107, 0.016, 0.137], [0, -0.172, 0.016]);
+    addBlock(leg, 'trousers', [0.102, 0.129, 0.107], [0, -0.061, 0]).name = 'trousers';
+    const boot = addPivot(leg, 'boot', 0, -0.18);
+    addBlock(boot, 'boots', [0.107, 0.044, 0.137], [0, 0.038, 0.016]);
+    addBlock(boot, 'trim', [0.107, 0.016, 0.137], [0, 0.008, 0.016]);
 
     addBlock(head, 'face', [0.024, 0.024, 0.008], [side * 0.046, 0.012, 0.108]);
     addBlock(head, 'cheeks', [0.029, 0.014, 0.007], [side * 0.071, -0.026, 0.109]);
@@ -82,7 +84,7 @@ export function createCharacter() {
 
 export function createSurfaceCharacter(planet) {
   const character = createCharacter();
-  const up = new Vector3(0.14, 0.84, 0.5).normalize();
+  const up = new Vector3(0.08, 0.84, 0.5).normalize();
   const radiusAt = createTerrainSampler(planet);
   character.position.copy(up).multiplyScalar(radiusAt(up) - soleInset);
 
