@@ -1,14 +1,18 @@
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
-import { soleInset } from './character.js';
+import { characterClearance, soleInset } from './character.js';
 import { createGait } from './gait.js';
-import { bridgeDeckHeight } from './landscape.js';
-import { createTerrainSampler } from './terrain.js';
+import { bridgeDeckHeight, landmarks } from './landscape.js';
+import { libraryEnvelope } from './library.js';
+import { createTerrainSampler, planetRadius } from './terrain.js';
 import { createWalkRoute } from './walk-route.js';
 
 const walkingSpeed = 0.744;
 const acceleration = 3.6;
 const turnSpeed = 8;
 const arrivalTolerance = 0.0042;
+const library = landmarks.find(landmark => landmark.design === 'library');
+const libraryRestoreRadius = (Math.hypot(libraryEnvelope.width, libraryEnvelope.depth) / 2
+  + Math.SQRT2 * characterClearance) / planetRadius;
 
 export function createPlanetMovement(planet, character, navigation) {
   const groundRadius = createTerrainSampler(planet);
@@ -167,6 +171,14 @@ export function createPlanetMovement(planet, character, navigation) {
     planet.quaternion.fromArray(planetRotation);
     character.position.fromArray(position);
     character.quaternion.fromArray(orientation);
+    localUp.copy(character.position).normalize();
+    // An older save can be inside the enlarged library footprint.
+    if (localUp.dot(library.up) > Math.cos(libraryRestoreRadius) && !navigation.isWalkable(localUp)) {
+      transport.setFromUnitVectors(library.approach, localUp);
+      planet.quaternion.multiply(transport).normalize();
+      character.quaternion.premultiply(transport.invert()).normalize();
+      character.position.copy(library.approach).multiplyScalar(sampleRadius(library.approach) - soleInset);
+    }
     pause();
   }
 

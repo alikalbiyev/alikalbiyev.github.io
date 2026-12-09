@@ -1,5 +1,6 @@
 import { Color, Raycaster, Sphere, Vector2, Vector3 } from 'three';
 import { landmarks } from './landscape.js';
+import { libraryEnvelope } from './library.js';
 import { planetRadius, terrainRadiusAt } from './terrain.js';
 
 function owner(hit) {
@@ -52,25 +53,39 @@ export function createBuildingInteraction(stage, { planet, character, camera, en
   function enter(id) {
     const building = buildings.get(id);
     if (!active || !isNearby(building)) return;
-    onEnter(building.id, position.copy(building.center).applyMatrix4(planet.matrixWorld));
+    onEnter(building.id, position.copy(building.entryTarget ?? building.center).applyMatrix4(planet.matrixWorld));
   }
 
   const buildings = new Map(landmarks.map((landmark) => {
     const ground = terrainRadiusAt(landmark.up);
+    const { width, depth, height, entrance } = landmark.design === 'library' ? libraryEnvelope : landmark;
     const building = {
       ...landmark,
-      center: landmark.up.clone().multiplyScalar(ground + landmark.height * 0.43),
-      roof: landmark.up.clone().multiplyScalar(ground + landmark.height + 0.08),
-      reach: Math.cos((landmark.depth / 2 + 0.32) / planetRadius),
-      bounds: Math.hypot(landmark.width * 0.64, landmark.depth * 0.65, landmark.height * 0.62),
+      center: landmark.up.clone().multiplyScalar(ground + height * 0.43),
+      roof: landmark.up.clone().multiplyScalar(ground + height + 0.08),
+      reach: Math.cos((depth / 2 + 0.32) / planetRadius),
+      bounds: Math.hypot(width * 0.64, depth * 0.65, height * 0.62),
+      entrance,
       highlighted: false,
       ...createLabel(layer, landmark, enter),
     };
+    if (entrance) {
+      building.entryTarget = landmark.up.clone().multiplyScalar(ground + entrance.height)
+        .addScaledVector(landmark.forward, entrance.depth);
+    }
     return [landmark.id, building];
   }));
 
   function isNearby(building) {
-    return up.copy(character.position).normalize().dot(building.up) >= building.reach;
+    up.copy(character.position).normalize();
+    const facing = up.dot(building.up);
+    const { entrance } = building;
+    if (!entrance) return facing >= building.reach;
+    if (facing <= 0) return false;
+    const scale = planetRadius / facing;
+    const forward = up.dot(building.forward) * scale;
+    return forward >= entrance.near && forward <= entrance.far
+      && Math.abs(up.dot(building.right) * scale) <= entrance.halfWidth;
   }
 
   function highlight(building, nearby) {

@@ -1,3 +1,5 @@
+import { buildLibrary } from './library.js';
+
 const cream = '#f6deb0';
 const glass = '#6c9a9f';
 const wood = '#74503b';
@@ -59,25 +61,6 @@ function workshop(stamp) {
   stamp('box', '#919285', [-0.12, 0.021, 0.31], [0.51, 0.047, 0.18]);
 }
 
-function library(stamp) {
-  const wall = '#e4cb9e';
-  const plum = '#776b89';
-  stamp('box', '#b2a292', [0, 0.01, 0], [0.76, 0.16, 0.58]);
-  stamp('box', wall, [0, 0.349, 0], [0.71, 0.594, 0.53]);
-  stamp('box', '#9a839b', [0, 0.648, 0], [0.81, 0.046, 0.63]);
-  stamp('hip', plum, [0, 0.768, 0], [0.79, 0.216, 0.61]);
-  stamp('box', '#9a839b', [0, 0.875, 0], [0.40, 0.026, 0.31]);
-  door(stamp, 0, 0.272, 0.177, 0.461, '#746281');
-  for (const x of [-0.235, 0.235]) {
-    window(stamp, x, 0.359, 0.269, 0.108, 0.235);
-    stamp('box', '#f3ddb0', [x * 1.44, 0.325, 0.282], [0.035, 0.58, 0.035]);
-  }
-  stamp('box', '#f1dba9', [0, 0.559, 0.292], [0.39, 0.026, 0.045]);
-  for (const side of [-1, 1]) {
-    stamp('box', plum, [side * 0.035, 0.546, 0.322], [0.066, 0.046, 0.018], [0, 0, -side * 0.17]);
-  }
-}
-
 function postOffice(stamp) {
   stamp('box', '#b29680', [0, 0.012, 0], [0.51, 0.14, 0.43]);
   stamp('box', '#dcad97', [0, 0.295, 0], [0.48, 0.49, 0.39]);
@@ -93,9 +76,9 @@ function postOffice(stamp) {
   }
 }
 
-const designs = { cottage, workshop, library, 'post office': postOffice };
+const designs = { cottage, workshop, library: buildLibrary, 'post office': postOffice };
 
 export function buildLandmark(batch, landmark, radius) {
   const { id, design, up, right, forward } = landmark;
-  designs[design](batch.at(up, right, forward, up.clone().multiplyScalar(radius), id));
+  designs[design](batch.at(up, right, forward, up.clone().multiplyScalar(radius), id, design === 'library'));
 }

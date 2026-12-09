@@ -27,15 +27,16 @@ export function createPaperBatch() {
   const scenicMaterial = new MeshLambertMaterial({ flatShading: true, map: brushTexture() });
   const pose = new Object3D();
 
-  function at(up, right, forward, center, landmarkId) {
+  function at(up, right, forward, center, landmarkId, painted = false) {
     const base = new Matrix4().makeBasis(right, up, forward).setPosition(center);
-    return (shape, color, position, scale, rotation = [0, 0, 0]) => {
+    const defaultFinish = landmarkId && !painted ? material : scenicMaterial;
+    return (shape, color, position, scale, rotation = [0, 0, 0], finish = defaultFinish) => {
       pose.position.set(...position);
       pose.scale.set(...scale);
       pose.rotation.set(...rotation);
       pose.updateMatrix();
       if (!parts.has(shape)) parts.set(shape, []);
-      parts.get(shape).push({ matrix: new Matrix4().multiplyMatrices(base, pose.matrix), color, landmarkId });
+      parts.get(shape).push({ matrix: new Matrix4().multiplyMatrices(base, pose.matrix), color, landmarkId, finish });
     };
   }
 
@@ -44,14 +45,15 @@ export function createPaperBatch() {
     const landmarks = new Map();
     const tint = new Color();
     for (const [shape, instances] of parts) {
-      // Keep the original landmark material and apply the painted swatch only to scenery.
-      const subsets = [
-        [instances.filter(part => part.landmarkId), material],
-        [instances.filter(part => !part.landmarkId), scenicMaterial],
-      ];
-      for (const [pieces, finish] of subsets) {
+      const geometry = typeof shape === 'string' ? geometries[shape] : shape;
+      const subsets = new Map([[material, []], [scenicMaterial, []]]);
+      for (const part of instances) {
+        if (!subsets.has(part.finish)) subsets.set(part.finish, []);
+        subsets.get(part.finish).push(part);
+      }
+      for (const [finish, pieces] of subsets) {
         if (!pieces.length) continue;
-        const mesh = new InstancedMesh(geometries[shape], finish, pieces.length);
+        const mesh = new InstancedMesh(geometry, finish, pieces.length);
         const owners = new Map();
         mesh.userData.landmarks = owners;
         for (const [index, { matrix, color, landmarkId }] of pieces.entries()) {

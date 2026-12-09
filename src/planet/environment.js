@@ -1,5 +1,6 @@
 import { Group, Vector3 } from 'three';
 import { buildLandmark } from './buildings.js';
+import { libraryEnvelope } from './library.js';
 import {
   bridgeDeckHeight, bridges, direction, isNearPath, isWater, landmarks, offsetDirection,
   paths, plaza, pond, river, tangentFrame, villageLoop, villageSpokes,
@@ -144,7 +145,8 @@ export function createEnvironment() {
   for (const landmark of landmarks) {
     buildLandmark(batch, landmark, radiusAt(landmark.up));
     blockers.push({ ...landmark, radius: Math.hypot(landmark.width, landmark.depth) / (2 * planetRadius), kind: landmark.id });
-    shadowAt(landmark.up, landmark.width * 0.8, landmark.depth * 0.93);
+    const size = landmark.design === 'library' ? libraryEnvelope : landmark;
+    shadowAt(landmark.up, size.width * 0.8, size.depth * 0.93);
   }
 
   for (const [latitude, longitude, count] of groves) {
@@ -203,8 +205,14 @@ export function createEnvironment() {
   group.name = 'Miniature papercraft landscape';
   const props = batch.build();
   group.add(sheets.build(), props.group, shadows.build(), signpost);
+  // Keep the planting seed and spacing from the existing scene.
+  const collision = blockers.map(block => {
+    if (block.design !== 'library') return block;
+    const { width, depth } = libraryEnvelope;
+    return { ...block, width, depth, radius: Math.hypot(width, depth) / (2 * planetRadius) };
+  });
   return {
-    group, blockers: [...blockers, ...groundCover],
+    group, blockers: [...collision, ...groundCover],
     props: [...props.group.children, ...signpost.children], buildingParts: props.landmarks,
   };
 }
