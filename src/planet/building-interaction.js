@@ -117,12 +117,8 @@ export function createBuildingInteraction(stage, { planet, character, camera, en
     }
   }
 
-  function pick(event) {
-    const { left, top, width, height } = stage.getBoundingClientRect();
-    pointer.set(((event.clientX - left - stage.clientLeft) / stage.clientWidth) * 2 - 1,
-      1 - ((event.clientY - top - stage.clientTop) / stage.clientHeight) * 2);
-    if (!width || !height || Math.abs(pointer.x) > 1 || Math.abs(pointer.y) > 1) return null;
-    raycaster.setFromCamera(pointer, camera);
+  function pick(canvasPointer) {
+    raycaster.setFromCamera(canvasPointer, camera);
     const nearLandmark = [...buildings.values()].some((building) => {
       sphere.center.copy(building.center).applyMatrix4(planet.matrixWorld);
       sphere.radius = building.bounds;

@@ -11,6 +11,7 @@ import { landmarks, villageRotation } from './landscape.js';
 import { createPlanetMovement } from './movement.js';
 import { createNavigation } from './navigation.js';
 import { createPlanet, planetRadius } from './terrain.js';
+import { createGlobeTracking } from './tracking.js';
 
 function createContactShadow() {
   const geometry = new CircleGeometry(0.184 * characterScale, 24).rotateX(-Math.PI / 2);
@@ -105,7 +106,10 @@ function mountPlanet(stage, canvas) {
 
   const navigation = createNavigation(planet.geometry, environment.blockers, { decorativeCollisions: false });
   const movement = createPlanetMovement(planet, character, navigation);
-  bindExploration(stage.closest('.home'), { canvas, camera, planet, character, buildings, movement, render, resize, setCameraMode });
+  const tracking = createGlobeTracking(planet, character);
+  bindExploration(stage.closest('.home'), {
+    canvas, camera, planet, character, buildings, movement, tracking, render, resize, setCameraMode,
+  });
   new ResizeObserver(resize).observe(stage);
   canvas.addEventListener('webglcontextrestored', resize);
 }

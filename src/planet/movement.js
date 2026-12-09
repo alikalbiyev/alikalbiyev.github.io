@@ -18,8 +18,7 @@ export function createPlanetMovement(planet, character, navigation) {
   const initialPlanetRotation = planet.quaternion.clone();
   const initialPosition = character.position.clone();
   const initialCharacterRotation = character.quaternion.clone();
-  const anchor = initialPosition.clone().normalize().applyQuaternion(initialPlanetRotation);
-  const heading = initialPlanetRotation.clone().multiply(initialCharacterRotation);
+  const heading = character.quaternion;
   const desiredHeading = new Quaternion();
 
   const requestedDestination = new Vector3();
@@ -29,15 +28,14 @@ export function createPlanetMovement(planet, character, navigation) {
   const lead = new Vector3();
   const travelForward = new Vector3();
   const ahead = new Vector3();
-  const rotatedUp = new Vector3();
   const forward = new Vector3();
   const right = new Vector3();
   const localUp = new Vector3();
+  const nextUp = new Vector3();
   const localRight = new Vector3();
   const headingRight = new Vector3();
   const basis = new Matrix4();
-  const rotation = new Quaternion();
-  const inversePlanetRotation = new Quaternion();
+  const transport = new Quaternion();
   let route = null;
   let distanceAlong = 0;
   let speed = 0;
@@ -80,8 +78,8 @@ export function createPlanetMovement(planet, character, navigation) {
     return continued.length <= next.length + 0.16 ? continued : next;
   }
 
-  function walkTo(worldPoint) {
-    planet.worldToLocal(requestedDestination.copy(worldPoint)).normalize();
+  function walkTo(localDirection) {
+    requestedDestination.copy(localDirection);
     const from = character.position.clone().normalize();
     let next = planRoute(from, requestedDestination);
     if (!next) return false;
@@ -111,12 +109,13 @@ export function createPlanetMovement(planet, character, navigation) {
     }
 
     const distanceLeft = route.length - distanceAlong;
+    localUp.copy(character.position).normalize();
     route.direction(distanceAlong, travelForward);
     route.direction(distanceAlong + 0.14, ahead);
     const bend = travelForward.angleTo(ahead);
-    forward.copy(travelForward).lerp(ahead, 0.35).applyQuaternion(planet.quaternion).projectOnPlane(anchor).normalize();
-    right.crossVectors(anchor, forward).normalize();
-    desiredHeading.setFromRotationMatrix(basis.makeBasis(right, anchor, forward));
+    forward.copy(travelForward).lerp(ahead, 0.35).projectOnPlane(localUp).normalize();
+    right.crossVectors(localUp, forward).normalize();
+    desiredHeading.setFromRotationMatrix(basis.makeBasis(right, localUp, forward));
 
     const turnLeft = heading.angleTo(desiredHeading);
     const turn = Math.min(turnSpeed * deltaSeconds, turnLeft * (1 - Math.exp(-14 * deltaSeconds)));
@@ -134,13 +133,11 @@ export function createPlanetMovement(planet, character, navigation) {
     speed = nextSpeed;
 
     distanceAlong += distance;
-    route.position(distanceAlong, localUp);
-    // Roll the next point under the fixed world-space anchor, even on a curved route.
-    rotatedUp.copy(localUp).applyQuaternion(planet.quaternion).normalize();
-    planet.quaternion.premultiply(rotation.setFromUnitVectors(rotatedUp, anchor)).normalize();
-    inversePlanetRotation.copy(planet.quaternion).invert();
+    route.position(distanceAlong, nextUp);
+    // Carry the character's facing between the two tangent planes in planet space.
+    heading.premultiply(transport.setFromUnitVectors(localUp, nextUp)).normalize();
+    localUp.copy(nextUp);
     character.position.copy(localUp).multiplyScalar(sampleRadius(localUp) - soleInset);
-    character.quaternion.multiplyQuaternions(inversePlanetRotation, heading);
 
     route.direction(distanceAlong, travelForward);
     localRight.crossVectors(localUp, travelForward).normalize();
@@ -170,7 +167,6 @@ export function createPlanetMovement(planet, character, navigation) {
     planet.quaternion.fromArray(planetRotation);
     character.position.fromArray(position);
     character.quaternion.fromArray(orientation);
-    heading.multiplyQuaternions(planet.quaternion, character.quaternion);
     pause();
   }
 
@@ -178,7 +174,6 @@ export function createPlanetMovement(planet, character, navigation) {
     planet.quaternion.copy(initialPlanetRotation);
     character.position.copy(initialPosition);
     character.quaternion.copy(initialCharacterRotation);
-    heading.multiplyQuaternions(initialPlanetRotation, initialCharacterRotation);
     pause();
   }
 

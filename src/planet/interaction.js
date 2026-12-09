@@ -2,7 +2,7 @@ import { Raycaster, Vector2 } from 'three';
 import { buildingPage, forgetWorld, readWorld, saveWorld } from '../world-state.js';
 import { createEntranceTransition } from './entrance-transition.js';
 
-export function bindExploration(home, { canvas, camera, planet, character, buildings, movement, render, resize, setCameraMode }) {
+export function bindExploration(home, { canvas, camera, planet, character, buildings, movement, tracking, render, resize, setCameraMode }) {
   const start = home.querySelector('.explore-button');
   const exit = home.querySelector('.exit-exploration');
   const controls = home.querySelector('.exploration-controls');
@@ -19,8 +19,22 @@ export function bindExploration(home, { canvas, camera, planet, character, build
     const delta = Math.min(0.1, Math.max(0, (time - previousTime) / 1000));
     previousTime = time;
     const moving = movement.update(delta);
+    const following = tracking.update(delta);
     render();
-    frame = moving ? requestAnimationFrame(advance) : 0;
+    frame = moving || following ? requestAnimationFrame(advance) : 0;
+  }
+
+  function requestFrame() {
+    if (frame) return;
+    previousTime = performance.now();
+    frame = requestAnimationFrame(advance);
+  }
+
+  function readPointer(event) {
+    const { left, top, width, height } = canvas.getBoundingClientRect();
+    if (!width || !height) return false;
+    pointer.set(((event.clientX - left) / width) * 2 - 1, 1 - ((event.clientY - top) / height) * 2);
+    return Math.abs(pointer.x) <= 1 && Math.abs(pointer.y) <= 1;
   }
 
   function setExploring(active) {
@@ -60,6 +74,8 @@ export function bindExploration(home, { canvas, camera, planet, character, build
     camera.position.fromArray(snapshot.camera.position);
     camera.quaternion.fromArray(snapshot.camera.orientation);
     camera.zoom = snapshot.camera.zoom;
+    tracking.sync();
+    requestFrame();
     return true;
   }
 
@@ -76,7 +92,9 @@ export function bindExploration(home, { canvas, camera, planet, character, build
 
   start.addEventListener('click', () => {
     setExploring(true);
+    tracking.sync();
     resize();
+    requestFrame();
     exit.focus();
   });
 
@@ -92,7 +110,7 @@ export function bindExploration(home, { canvas, camera, planet, character, build
 
   canvas.addEventListener('pointermove', (event) => {
     if (!exploring || entering || event.pointerType === 'touch') return;
-    if (buildings.hover(buildings.pick(event))) render();
+    if (buildings.hover(readPointer(event) ? buildings.pick(pointer) : null)) render();
   });
 
   canvas.addEventListener('pointerleave', () => {
@@ -101,9 +119,9 @@ export function bindExploration(home, { canvas, camera, planet, character, build
 
   // Browsers dispatch a click for either a mouse click or a touch tap.
   canvas.addEventListener('click', (event) => {
-    if (!exploring || entering || event.button !== 0) return;
+    if (!exploring || entering || event.button !== 0 || !readPointer(event)) return;
 
-    const building = buildings.pick(event);
+    const building = buildings.pick(pointer);
     if (building) {
       if (buildings.hover(building)) render();
       buildings.enter(building);
@@ -111,17 +129,13 @@ export function bindExploration(home, { canvas, camera, planet, character, build
     }
     if (buildings.hover(null)) render();
 
-    const { left, top, width, height } = canvas.getBoundingClientRect();
-    pointer.set(((event.clientX - left) / width) * 2 - 1, 1 - ((event.clientY - top) / height) * 2);
     raycaster.setFromCamera(pointer, camera);
 
     const [hit] = raycaster.intersectObject(planet, false);
     if (!hit) return;
 
-    if (movement.walkTo(hit.point) && !frame) {
-      previousTime = performance.now();
-      frame = requestAnimationFrame(advance);
-    }
+    // Capture the local destination using the same globe transform that produced this frame.
+    if (movement.walkTo(planet.worldToLocal(hit.point).normalize())) requestFrame();
   });
 
   start.disabled = false;
