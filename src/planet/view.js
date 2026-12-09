@@ -1,5 +1,5 @@
 import {
-  CircleGeometry, DirectionalLight, Float32BufferAttribute, HemisphereLight, Mesh, MeshBasicMaterial,
+  Box3, CircleGeometry, DirectionalLight, Float32BufferAttribute, HemisphereLight, Mesh, MeshBasicMaterial,
   OrthographicCamera, Scene, Vector3, WebGLRenderer,
 } from 'three';
 import { createBuildingInteraction } from './building-interaction.js';
@@ -42,6 +42,10 @@ function mountPlanet(stage, canvas) {
   planet.add(character, environment.group, contactShadow);
   scene.add(planet);
 
+  // The raised plaza signpost reaches above the globe's usual preview silhouette.
+  planet.updateMatrixWorld(true);
+  const { max: signpostTop } = new Box3().setFromObject(environment.signpost, true);
+
   const clouds = createPaperClouds();
   scene.add(...clouds.map(({ mesh }) => mesh));
   const buildings = createBuildingInteraction(stage, { planet, character, camera, environment, clouds });
@@ -64,7 +68,7 @@ function mountPlanet(stage, canvas) {
     const vertical = Math.max(1, 1 / aspect);
     let halfFrame = 1.93;
     if (!exploring) {
-      halfFrame = planetRadius + 0.75;
+      halfFrame = Math.max(planetRadius + 0.75, (signpostTop.y + 0.11) / vertical);
       for (const landmark of landmarks) {
         bound.copy(landmark.up).applyQuaternion(planet.quaternion);
         const radius = planetRadius + 0.15 + landmark.height;
@@ -96,7 +100,7 @@ function mountPlanet(stage, canvas) {
   }
 
   function resize() {
-    const { clientWidth: width, clientHeight: height } = stage;
+    const { width, height } = canvas.getBoundingClientRect();
     if (!width || !height) return;
 
     aspect = width / height;
@@ -111,7 +115,7 @@ function mountPlanet(stage, canvas) {
     canvas, camera, planet, character, buildings, movement, tracking, walkSurfaces: environment.walkSurfaces,
     render, resize, setCameraMode,
   });
-  new ResizeObserver(resize).observe(stage);
+  new ResizeObserver(resize).observe(canvas);
   canvas.addEventListener('webglcontextrestored', resize);
 }
 

@@ -215,7 +215,7 @@ export function createEnvironment() {
     return { ...block, width, depth, radius: Math.hypot(width, depth) / (2 * planetRadius) };
   });
   return {
-    group, blockers: [...collision, ...groundCover],
+    group, signpost, blockers: [...collision, ...groundCover],
     props: [...props.group.children, ...signpost.children], buildingParts: props.landmarks,
     walkSurfaces: props.group.children.filter(mesh => mesh.geometry.userData.walkable),
   };
