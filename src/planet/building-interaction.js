@@ -61,7 +61,7 @@ export function createBuildingInteraction(stage, { planet, character, camera, en
       ...landmark,
       center: landmark.up.clone().multiplyScalar(ground + landmark.height * 0.43),
       roof: landmark.up.clone().multiplyScalar(ground + landmark.height + 0.08),
-      reach: Math.cos((Math.max(landmark.width, landmark.depth) / 2 + 0.43) / planetRadius),
+      reach: Math.cos((landmark.depth / 2 + 0.32) / planetRadius),
       bounds: Math.hypot(landmark.width * 0.64, landmark.depth * 0.65, landmark.height * 0.62),
       highlighted: false,
       ...createLabel(layer, landmark, enter),

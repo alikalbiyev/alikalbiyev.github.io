@@ -1,9 +1,11 @@
 import { Group, Vector3 } from 'three';
 import { buildLandmark } from './buildings.js';
 import {
-  bridgeDeckHeight, bridges, direction, isNearPath, isWater, landmarks, offsetDirection, paths, pond, river, tangentFrame,
+  bridgeDeckHeight, bridges, direction, isNearPath, isWater, landmarks, offsetDirection,
+  paths, plaza, pond, river, tangentFrame, villageLoop, villageSpokes,
 } from './landscape.js';
 import { createPaperBatch } from './paper.js';
+import { createSignpost } from './signpost.js';
 import { createSheets } from './surfaces.js';
 import { planetRadius, terrainRadiusAt } from './terrain.js';
 
@@ -15,6 +17,8 @@ const groves = [
 const grassColors = ['#789852', '#adba70', '#63834a', '#b6c079'];
 const leafColors = ['#386c50', '#578450', '#508867', '#789d62', '#346d57'];
 const flowerColors = ['#f3e8c8', '#e9c77d', '#d99783', '#dcccd7'];
+const villagePaths = new Set(villageSpokes);
+const loopPaths = new Set(villageLoop);
 
 function makeRandom() {
   let seed = 38729;
@@ -42,10 +46,16 @@ function addWaterAndPaths(sheets) {
   }, point => point.dot(pond.up) > Math.cos(pond.radius * 0.74));
 
   for (const path of paths) {
+    const main = villagePaths.has(path);
+    const loop = loopPaths.has(path);
+    const palette = loop
+      ? [[-1, '#93965b'], [-0.76, '#b18c58'], [0.2, '#c6a06b'], [0.82, '#b39461'], [1, '#99945d']]
+      : [[-1, '#9c9d63'], [-0.76, '#bd995f'], [0.2, '#d3b17b'], [0.82, '#bb9763'], [1, '#a59f66']];
     sheets.ribbon(path, (index) => {
-      const width = 0.071 + 0.010 * Math.sin(index * 0.64) + 0.004 * Math.cos(index * 1.21);
-      return [[-1, '#9c9d63'], [-0.76, '#bd995f'], [0.2, '#d3b17b'], [0.82, '#bb9763'], [1, '#a59f66']]
-        .map(([edge, color]) => ({ offset: edge * width, color, lift: 0.013 }));
+      const width = (main ? 0.09 : loop ? 0.054 : 0.071)
+        + 0.006 * Math.sin(index * 0.64) + 0.004 * Math.cos(index * 1.21);
+      const lift = main ? 0.018 : loop ? 0.016 : 0.014;
+      return palette.map(([edge, color]) => ({ offset: edge * width, color, lift }));
     }, point => isWater(point, 0.006));
   }
 
@@ -56,6 +66,21 @@ function addWaterAndPaths(sheets) {
       { offset: -0.017 - row * 0.002, color: '#9ac7bb', lift: waterLift + 0.005 },
       { offset: -0.013 - row * 0.002, color: '#b3d2c8', lift: waterLift + 0.005 },
     ]);
+  }
+}
+
+function addPlaza(sheets, stampAt) {
+  sheets.disk(plaza.up, plaza.width, plaza.depth, [
+    [0, '#dec096'], [0.25, '#d9bb8c'], [0.5, '#dcbc8c'], [0.73, '#d6b586'],
+    [0.85, '#c5a67a'], [0.92, '#c9ad82'], [1, '#ada06d'],
+  ].map(([scale, color]) => ({ scale, color, lift: 0.012 })), 44, 0.075);
+
+  // A few embedded stones mark the edge of the clearing between the paths.
+  for (const angle of [5, 20, 153, 166, 181, 265]) {
+    const edge = tangentFrame(plaza.up, angle).forward;
+    const up = offsetDirection(plaza.up, edge, angle === 265 ? 0.41 : 0.345);
+    if (isNearPath(up, 0.052)) continue;
+    stampAt(up, angle)('stone', angle % 2 ? '#b4a18a' : '#c0af91', [0, 0.019, 0], [0.096, 0.043, 0.062]);
   }
 }
 
@@ -86,7 +111,7 @@ function addBridge(batch, bridge, radiusAt) {
   }
 }
 
-export function createEnvironment(spawn) {
+export function createEnvironment() {
   const radiusAt = terrainRadiusAt;
   const batch = createPaperBatch();
   const sheets = createSheets(radiusAt);
@@ -96,6 +121,7 @@ export function createEnvironment(spawn) {
   const blockers = [];
   const groundCover = [];
   const space = (up, radius) => blockers.every(block => up.dot(block.up) < Math.cos(radius + block.radius));
+  const plazaClear = (up, margin) => up.dot(plaza.up) < Math.cos((plaza.width + margin) / planetRadius);
   const stampAt = (up, heading) => {
     const { right, forward } = tangentFrame(up, heading);
     return batch.at(up, right, forward, up.clone().multiplyScalar(radiusAt(up)));
@@ -111,7 +137,9 @@ export function createEnvironment(spawn) {
     ], 14);
   };
 
+  addPlaza(sheets, stampAt);
   addWaterAndPaths(sheets);
+  const signpost = createSignpost(batch, radiusAt);
   for (const bridge of bridges) addBridge(batch, bridge, radiusAt);
   for (const landmark of landmarks) {
     buildLandmark(batch, landmark, radiusAt(landmark.up));
@@ -127,7 +155,7 @@ export function createEnvironment(spawn) {
       const up = offsetDirection(center, scatter, (0.20 + 0.52 * Math.sqrt(random())));
       const bridgeNearby = bridges.some(bridge => up.dot(bridge.up) > Math.cos(0.27));
       const pondNearby = up.dot(pond.up) > Math.cos(0.23);
-      if (bridgeNearby || pondNearby || up.dot(spawn) > Math.cos(0.15) || !space(up, 0.09)
+      if (bridgeNearby || pondNearby || !plazaClear(up, 0.36) || !space(up, 0.15)
         || isWater(up, 0.054) || isNearPath(up, 0.14)) continue;
       const scale = 0.68 + random() * 0.62;
       const stamp = stampAt(up, random() * 360);
@@ -147,7 +175,7 @@ export function createEnvironment(spawn) {
     const theta = random() * Math.PI * 2;
     const ring = Math.sqrt(1 - y * y);
     const up = new Vector3(Math.cos(theta) * ring, y, Math.sin(theta) * ring);
-    if (!space(up, 0.038) || isWater(up, 0.013) || isNearPath(up, 0.038)) continue;
+    if (!plazaClear(up, 0.06) || !space(up, 0.052) || isWater(up, 0.013) || isNearPath(up, 0.038)) continue;
     const stamp = stampAt(up, random() * 360);
     const kind = random();
     // Keep these out of the placement checks so collision settings cannot change the scenery.
@@ -174,6 +202,9 @@ export function createEnvironment(spawn) {
   const group = new Group();
   group.name = 'Miniature papercraft landscape';
   const props = batch.build();
-  group.add(sheets.build(), props.group, shadows.build());
-  return { group, blockers: [...blockers, ...groundCover], props: props.group.children, buildingParts: props.landmarks };
+  group.add(sheets.build(), props.group, shadows.build(), signpost);
+  return {
+    group, blockers: [...blockers, ...groundCover],
+    props: [...props.group.children, ...signpost.children], buildingParts: props.landmarks,
+  };
 }

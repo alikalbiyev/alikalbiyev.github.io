@@ -1,4 +1,4 @@
-import { CatmullRomCurve3, Vector3 } from 'three';
+import { CatmullRomCurve3, Quaternion, Vector3 } from 'three';
 import { planetRadius } from './terrain.js';
 
 const radians = Math.PI / 180;
@@ -25,17 +25,42 @@ function curve(points, count) {
   return new CatmullRomCurve3(points).getPoints(count).map(point => point.normalize());
 }
 
-function at(latitude, longitude, heading, width, depth, height) {
-  const up = direction(latitude, longitude);
-  const { forward, right } = tangentFrame(up, heading);
-  return { up, forward, right, width, depth, height, approach: offsetDirection(up, forward, depth / 2 + 0.21) };
+function toward(from, to) {
+  return to.clone().projectOnPlane(from).normalize();
+}
+
+export const plaza = { up: direction(34, -39), width: 0.47, depth: 0.39 };
+const north = tangentFrame(plaza.up).forward;
+export const villageSpawn = offsetDirection(plaza.up, north, -0.12);
+export const signpostUp = plazaPoint(352, 0.25);
+const explorerAnchor = new Vector3(0.08, 0.84, 0.5).normalize();
+export const villageRotation = new Quaternion().setFromAxisAngle(explorerAnchor, 0.43)
+  .multiply(new Quaternion().setFromUnitVectors(villageSpawn, explorerAnchor));
+
+// Bearings are clockwise from north in the plaza's tangent plane.
+function plazaPoint(bearing, distance) {
+  return offsetDirection(plaza.up, tangentFrame(plaza.up, bearing).forward, distance);
+}
+
+function site(id, design, label, bearing, distance, arrival, [width, depth, height], doorOffset = 0) {
+  const up = plazaPoint(bearing, distance);
+  const forward = toward(up, direction(...arrival));
+  const right = new Vector3().crossVectors(up, forward);
+  const approach = offsetDirection(up, forward, depth / 2 + 0.21);
+  const porch = offsetDirection(up, forward, depth / 2 + 0.06)
+    .addScaledVector(right, doorOffset / planetRadius).normalize();
+  const trailhead = plazaPoint(bearing, 0.28);
+  return {
+    id, design, label, name: `the ${design}`, up, forward, right, width, depth, height,
+    approach, porch, trailhead,
+  };
 }
 
 export const landmarks = [
-  { id: 'about', label: 'About Me', name: 'the cottage', ...at(43, -34, 155, 0.66, 0.52, 0.93) },
-  { id: 'projects', label: 'Projects', name: 'the workshop', ...at(-16, 38, -55, 0.79, 0.56, 0.87) },
-  { id: 'personal-info', label: 'Personal Info', name: 'the library', ...at(-36, -116, 56, 0.71, 0.53, 0.91) },
-  { id: 'contact', label: 'Contact', name: 'the post office', ...at(17, 126, -92, 0.48, 0.39, 0.68) },
+  site('about', 'library', 'About Me', 305, 3.57, [33, -133], [0.76, 0.58, 0.91]),
+  site('projects', 'workshop', 'Projects', 32, 3.09, [52, 62], [0.83, 0.59, 0.87], -0.12),
+  site('personal-info', 'cottage', 'Personal Info', 219, 3.34, [-35, -82], [0.69, 0.55, 0.93], -0.115),
+  site('contact', 'post office', 'Contact', 121, 3.47, [-35, 34], [0.51, 0.43, 0.68], -0.094),
 ];
 
 export const pond = { up: direction(31, 57), radius: 0.112 };
@@ -75,24 +100,51 @@ export function bridgeDeckHeight(up) {
   return 0;
 }
 
-const [cottage, workshop, library, postOffice] = landmarks;
+const [library, workshop, cottage, postOffice] = landmarks;
 const [upper, lower] = bridges;
 
 function bridgeEnds(bridge, from) {
   return from.dot(bridge.near) > from.dot(bridge.far) ? [bridge.near, bridge.far] : [bridge.far, bridge.near];
 }
 
-const [upperWest, upperEast] = bridgeEnds(upper, cottage.up);
-const [lowerEast, lowerWest] = bridgeEnds(lower, workshop.up);
+const [upperWest, upperEast] = bridgeEnds(upper, plaza.up);
+const [lowerWest, lowerEast] = bridgeEnds(lower, plaza.up);
+const upperFork = direction(14, -23);
+const eastFork = direction(5, 56);
 
-export const paths = [
-  curve([cottage.approach, direction(32, -26), direction(23, -19), upperWest], 33),
-  curve([upperEast, direction(2, 17), direction(-5, 20), workshop.approach], 34),
-  curve([workshop.approach, direction(-13, 22), direction(-22, 20), direction(-32, 19), lowerEast], 42),
-  curve([lowerWest, direction(-33, -19), direction(-27, -42), direction(-33, -71), direction(-34, -93), library.approach], 68),
-  curve([library.approach, direction(-22, -101), direction(-18, -121), direction(-20, -143), direction(-9, -165), direction(4, 170), direction(2, 144), direction(3, 124), direction(8, 110), postOffice.approach], 116),
-  curve([postOffice.approach, direction(27, 110), direction(41, 124), direction(54, 98), direction(56, 58), direction(54, 30), direction(47, 3), direction(36, -12), direction(28, -21), cottage.approach], 99),
+function trail(...points) {
+  const bends = points.map(point => Array.isArray(point) ? direction(...point) : point);
+  const distance = bends.reduce((total, point, index) => index
+    ? total + point.angleTo(bends[index - 1]) * planetRadius : total, 0);
+  const sections = bends.length - 1;
+  return curve(bends, Math.max(7, Math.ceil(distance * 34 / sections)) * sections);
+}
+
+export const villageApproaches = [
+  [trail(library.trailhead, plazaPoint(305, 0.7), [50, -76], [48, -99], [31, -119], library.approach)],
+  [trail(workshop.trailhead, plazaPoint(36, 0.65), [49, -10], [52, 15], [50, 38], workshop.approach)],
+  [trail(cottage.trailhead, plazaPoint(221, 0.62), [8, -56], [-10, -66], [-23, -72], cottage.approach)],
+  [
+    trail(postOffice.trailhead, plazaPoint(119, 0.66), upperFork, [1, -30], [-15, -41], [-29, -32], [-34, -18],
+      offsetDirection(lowerWest, lower.across, -0.10), lowerWest),
+    trail(lowerEast, offsetDirection(lowerEast, lower.across, 0.10), [-45, 27], postOffice.approach),
+  ],
 ];
+export const villageSpokes = villageApproaches.flat();
+export const villageLoop = [
+  trail(library.approach, [45, -138], [61, -164], [71, 140], [66, 109], [65, 81], [59, 56], workshop.approach),
+  trail(workshop.approach, [45, 59], [39, 65], [34, 72], [23, 75], [11, 65], eastFork,
+    [-13, 54], [-31, 48], [-42, 43], postOffice.approach),
+  trail(postOffice.approach, [-47, 34], [-57, 13], [-67, -18], [-72, -58],
+    [-59, -72], [-48, -74], [-40, -74], cottage.approach),
+  trail(cottage.approach, [-20, -83], [-11, -112], [6, -131], [18, -132], library.approach),
+];
+export const riversideTrail = [
+  trail(upperFork, [12, -16], offsetDirection(upperWest, upper.across, -0.095), upperWest),
+  trail(upperEast, offsetDirection(upperEast, upper.across, 0.10), [0, 13], [2, 31], eastFork),
+];
+const doorPaths = landmarks.map(({ approach, porch }) => trail(approach, porch));
+export const paths = [...villageSpokes, ...villageLoop, ...riversideTrail, ...doorPaths];
 
 export function isWater(up, clearance = 0) {
   if (up.dot(pond.up) > Math.cos(pond.radius + clearance)) return true;

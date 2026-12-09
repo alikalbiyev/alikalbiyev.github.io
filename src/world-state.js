@@ -1,13 +1,15 @@
 const worldStateKey = 'portfolioWorld';
 const arrivalStateKey = 'portfolioWorldArrival';
 const marker = 'world';
+const layoutVersion = 4;
 
 function stateValue(value, length) {
   return Array.isArray(value) && value.length === length && value.every(Number.isFinite);
 }
 
 function validSnapshot(snapshot) {
-  return snapshot && stateValue(snapshot.position, 3) && stateValue(snapshot.orientation, 4)
+  return snapshot?.layoutVersion === layoutVersion
+    && stateValue(snapshot.position, 3) && stateValue(snapshot.orientation, 4)
     && stateValue(snapshot.planetRotation, 4) && stateValue(snapshot.camera?.position, 3)
     && stateValue(snapshot.camera.orientation, 4) && Number.isFinite(snapshot.camera.zoom) && snapshot.camera.zoom > 0;
 }
@@ -26,6 +28,7 @@ function latestWorld(root) {
 }
 
 export function saveWorld(root, snapshot) {
+  snapshot = { ...snapshot, layoutVersion };
   history.replaceState({ ...history.state, [worldStateKey]: snapshot }, '');
   try {
     sessionStorage.setItem(storageKey(root), JSON.stringify(snapshot));

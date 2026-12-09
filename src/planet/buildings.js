@@ -93,9 +93,9 @@ function postOffice(stamp) {
   }
 }
 
-const designs = { about: cottage, projects: workshop, 'personal-info': library, contact: postOffice };
+const designs = { cottage, workshop, library, 'post office': postOffice };
 
 export function buildLandmark(batch, landmark, radius) {
-  const { id, up, right, forward } = landmark;
-  designs[id](batch.at(up, right, forward, up.clone().multiplyScalar(radius), id));
+  const { id, design, up, right, forward } = landmark;
+  designs[design](batch.at(up, right, forward, up.clone().multiplyScalar(radius), id));
 }

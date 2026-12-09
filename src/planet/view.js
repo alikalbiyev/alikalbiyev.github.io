@@ -7,7 +7,7 @@ import { characterScale, createSurfaceCharacter } from './character.js';
 import { createPaperClouds } from './clouds.js';
 import { bindExploration } from './interaction.js';
 import { createEnvironment } from './environment.js';
-import { landmarks } from './landscape.js';
+import { landmarks, villageRotation } from './landscape.js';
 import { createPlanetMovement } from './movement.js';
 import { createNavigation } from './navigation.js';
 import { createPlanet, planetRadius } from './terrain.js';
@@ -34,8 +34,9 @@ function mountPlanet(stage, canvas) {
 
   const planet = createPlanet();
   planet.position.y = -0.1;
+  planet.quaternion.copy(villageRotation);
   const character = createSurfaceCharacter(planet);
-  const environment = createEnvironment(character.position.clone().normalize());
+  const environment = createEnvironment();
   const contactShadow = createContactShadow();
   planet.add(character, environment.group, contactShadow);
   scene.add(planet);

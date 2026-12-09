@@ -1,4 +1,5 @@
 import { BoxGeometry, Group, Matrix4, Mesh, MeshLambertMaterial, Vector3 } from 'three';
+import { villageRotation, villageSpawn } from './landscape.js';
 import { createTerrainSampler } from './terrain.js';
 
 export const characterScale = 0.60;
@@ -83,12 +84,13 @@ export function createCharacter() {
 
 export function createSurfaceCharacter(planet) {
   const character = createCharacter();
-  const up = new Vector3(0.08, 0.84, 0.5).normalize();
+  const up = villageSpawn;
   const radiusAt = createTerrainSampler(planet);
   character.position.copy(up).multiplyScalar(radiusAt(up) - soleInset);
 
   // Keep the soles tangent to the planet and turn the face toward the viewer.
-  const forward = new Vector3(0, 0, 1).projectOnPlane(up).normalize().applyAxisAngle(up, -0.15);
+  const forward = new Vector3(0, 0, 1).applyQuaternion(villageRotation.clone().invert())
+    .projectOnPlane(up).normalize().applyAxisAngle(up, -0.15);
   const right = new Vector3().crossVectors(up, forward);
   character.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(right, up, forward));
 
