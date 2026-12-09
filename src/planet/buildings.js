@@ -1,8 +1,8 @@
 import { buildLibrary } from './library.js';
+import { buildWorkshop } from './workshop.js';
 
 const cream = '#f6deb0';
 const glass = '#6c9a9f';
-const wood = '#74503b';
 
 function window(stamp, x, y, z, width, height, frame = cream) {
   stamp('box', frame, [x, y, z], [width + 0.035, height + 0.034, 0.026]);
@@ -40,27 +40,6 @@ function cottage(stamp) {
   stamp('disk', glass, [0, 0.687, 0.286], [0.07, 0.016, 0.07], [Math.PI / 2, 0, 0]);
 }
 
-function workshop(stamp) {
-  const wall = '#80a5a1';
-  stamp('box', '#9d8c72', [0, 0.01, 0], [0.83, 0.15, 0.59]);
-  stamp('box', wall, [0, 0.312, 0], [0.79, 0.55, 0.56]);
-  for (let index = 0; index < 2; index++) {
-    const x = -0.203 + index * 0.408;
-    stamp('wedge', wall, [x, 0.573, 0], [0.395, 0.235, 0.56]);
-    stamp('box', '#d3a356', [x, 0.704, 0], [0.487, 0.045, 0.68], [0, 0, -0.536]);
-    stamp('box', '#baddd7', [x - 0.197, 0.706, 0.028], [0.022, 0.142, 0.42]);
-    stamp('box', '#567f80', [x - 0.197, 0.655, 0.028], [0.027, 0.022, 0.43]);
-  }
-  stamp('box', wood, [-0.12, 0.257, 0.288], [0.405, 0.51, 0.041]);
-  for (const x of [-0.211, -0.029]) {
-    stamp('box', '#b87a48', [x, 0.247, 0.314], [0.174, 0.466, 0.023]);
-    stamp('box', '#deae72', [x, 0.247, 0.329], [0.014, 0.334, 0.012], [0, 0, -0.37]);
-    stamp('box', wood, [x + 0.03, 0.224, 0.332], [0.016, 0.048, 0.018]);
-  }
-  window(stamp, 0.241, 0.359, 0.280, 0.15, 0.20, '#f5dba8');
-  stamp('box', '#919285', [-0.12, 0.021, 0.31], [0.51, 0.047, 0.18]);
-}
-
 function postOffice(stamp) {
   stamp('box', '#b29680', [0, 0.012, 0], [0.51, 0.14, 0.43]);
   stamp('box', '#dcad97', [0, 0.295, 0], [0.48, 0.49, 0.39]);
@@ -76,9 +55,10 @@ function postOffice(stamp) {
   }
 }
 
-const designs = { cottage, workshop, library: buildLibrary, 'post office': postOffice };
+const designs = { cottage, workshop: buildWorkshop, library: buildLibrary, 'post office': postOffice };
 
 export function buildLandmark(batch, landmark, radius) {
   const { id, design, up, right, forward } = landmark;
-  designs[design](batch.at(up, right, forward, up.clone().multiplyScalar(radius), id, design === 'library'));
+  const painted = design === 'library' || design === 'workshop';
+  designs[design](batch.at(up, right, forward, up.clone().multiplyScalar(radius), id, painted));
 }

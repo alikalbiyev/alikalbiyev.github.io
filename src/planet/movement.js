@@ -5,18 +5,24 @@ import { bridgeDeckHeight, landmarks } from './landscape.js';
 import { libraryEnvelope } from './library.js';
 import { createTerrainSampler, planetRadius } from './terrain.js';
 import { createWalkRoute } from './walk-route.js';
+import { workshopDeckHeight, workshopEnvelope, workshopSite } from './workshop-site.js';
 
 const walkingSpeed = 0.744;
 const acceleration = 3.6;
 const turnSpeed = 8;
 const arrivalTolerance = 0.0042;
 const library = landmarks.find(landmark => landmark.design === 'library');
-const libraryRestoreRadius = (Math.hypot(libraryEnvelope.width, libraryEnvelope.depth) / 2
-  + Math.SQRT2 * characterClearance) / planetRadius;
+const rebuilt = [[library, libraryEnvelope], [workshopSite, workshopEnvelope]].map(([site, envelope]) => ({
+  site, reach: Math.cos((Math.hypot(envelope.width, envelope.depth) / 2
+    + Math.SQRT2 * characterClearance) / planetRadius),
+}));
 
 export function createPlanetMovement(planet, character, navigation) {
   const groundRadius = createTerrainSampler(planet);
-  const sampleRadius = direction => groundRadius(direction) + bridgeDeckHeight(direction);
+  const sampleRadius = direction => {
+    const ground = groundRadius(direction);
+    return ground + bridgeDeckHeight(direction) + workshopDeckHeight(direction, ground);
+  };
   const gait = createGait(character, sampleRadius);
 
   const initialPlanetRotation = planet.quaternion.clone();
@@ -172,12 +178,17 @@ export function createPlanetMovement(planet, character, navigation) {
     character.position.fromArray(position);
     character.quaternion.fromArray(orientation);
     localUp.copy(character.position).normalize();
-    // An older save can be inside the enlarged library footprint.
-    if (localUp.dot(library.up) > Math.cos(libraryRestoreRadius) && !navigation.isWalkable(localUp)) {
-      transport.setFromUnitVectors(library.approach, localUp);
+    // A remodel can cover an older saved position. Restore it on the same approach.
+    const remodel = rebuilt.find(({site, reach}) => localUp.dot(site.up) > reach);
+    if (remodel && !navigation.isWalkable(localUp)) {
+      const { approach } = remodel.site;
+      transport.setFromUnitVectors(approach, localUp);
       planet.quaternion.multiply(transport).normalize();
       character.quaternion.premultiply(transport.invert()).normalize();
-      character.position.copy(library.approach).multiplyScalar(sampleRadius(library.approach) - soleInset);
+      character.position.copy(approach).multiplyScalar(sampleRadius(approach) - soleInset);
+    } else {
+      const deck = workshopDeckHeight(localUp, character.position.length() + soleInset);
+      if (deck > 0) character.position.copy(localUp).multiplyScalar(sampleRadius(localUp) - soleInset);
     }
     pause();
   }

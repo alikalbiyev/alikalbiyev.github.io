@@ -2,10 +2,14 @@ import { Color, Raycaster, Sphere, Vector2, Vector3 } from 'three';
 import { landmarks } from './landscape.js';
 import { libraryEnvelope } from './library.js';
 import { planetRadius, terrainRadiusAt } from './terrain.js';
+import { workshopEnvelope } from './workshop-site.js';
 
 function owner(hit) {
+  if (hit.object.geometry.userData.walkable) return undefined;
   return hit.object.userData.landmarks?.get(hit.instanceId);
 }
+
+const envelopes = { library: libraryEnvelope, workshop: workshopEnvelope };
 
 function createLabel(layer, landmark, enter) {
   const note = document.createElement('div');
@@ -58,7 +62,7 @@ export function createBuildingInteraction(stage, { planet, character, camera, en
 
   const buildings = new Map(landmarks.map((landmark) => {
     const ground = terrainRadiusAt(landmark.up);
-    const { width, depth, height, entrance } = landmark.design === 'library' ? libraryEnvelope : landmark;
+    const { width, depth, height, entrance } = envelopes[landmark.design] ?? landmark;
     const building = {
       ...landmark,
       center: landmark.up.clone().multiplyScalar(ground + height * 0.43),

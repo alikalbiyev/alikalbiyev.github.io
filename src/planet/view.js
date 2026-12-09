@@ -108,7 +108,8 @@ function mountPlanet(stage, canvas) {
   const movement = createPlanetMovement(planet, character, navigation);
   const tracking = createGlobeTracking(planet, character);
   bindExploration(stage.closest('.home'), {
-    canvas, camera, planet, character, buildings, movement, tracking, render, resize, setCameraMode,
+    canvas, camera, planet, character, buildings, movement, tracking, walkSurfaces: environment.walkSurfaces,
+    render, resize, setCameraMode,
   });
   new ResizeObserver(resize).observe(stage);
   canvas.addEventListener('webglcontextrestored', resize);

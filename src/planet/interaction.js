@@ -2,11 +2,12 @@ import { Raycaster, Vector2 } from 'three';
 import { buildingPage, forgetWorld, readWorld, saveWorld } from '../world-state.js';
 import { createEntranceTransition } from './entrance-transition.js';
 
-export function bindExploration(home, { canvas, camera, planet, character, buildings, movement, tracking, render, resize, setCameraMode }) {
+export function bindExploration(home, { canvas, camera, planet, character, buildings, movement, tracking, walkSurfaces, render, resize, setCameraMode }) {
   const start = home.querySelector('.explore-button');
   const exit = home.querySelector('.exit-exploration');
   const controls = home.querySelector('.exploration-controls');
   const raycaster = new Raycaster();
+  const surfaces = [planet, ...walkSurfaces];
   const pointer = new Vector2();
   const root = new URL('.', location.href);
   const transition = createEntranceTransition(camera, render);
@@ -131,7 +132,7 @@ export function bindExploration(home, { canvas, camera, planet, character, build
 
     raycaster.setFromCamera(pointer, camera);
 
-    const [hit] = raycaster.intersectObject(planet, false);
+    const [hit] = raycaster.intersectObjects(surfaces, false);
     if (!hit) return;
 
     // Capture the local destination using the same globe transform that produced this frame.

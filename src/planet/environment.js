@@ -1,6 +1,7 @@
 import { Group, Vector3 } from 'three';
 import { buildLandmark } from './buildings.js';
 import { libraryEnvelope } from './library.js';
+import { workshopBlockers, workshopDeckHeight } from './workshop-site.js';
 import {
   bridgeDeckHeight, bridges, direction, isNearPath, isWater, landmarks, offsetDirection,
   paths, plaza, pond, river, tangentFrame, villageLoop, villageSpokes,
@@ -57,7 +58,7 @@ function addWaterAndPaths(sheets) {
         + 0.006 * Math.sin(index * 0.64) + 0.004 * Math.cos(index * 1.21);
       const lift = main ? 0.018 : loop ? 0.016 : 0.014;
       return palette.map(([edge, color]) => ({ offset: edge * width, color, lift }));
-    }, point => isWater(point, 0.006));
+    }, point => isWater(point, 0.006) || workshopDeckHeight(point, terrainRadiusAt(point)) > 0.011);
   }
 
   for (let index = 11; index < river.length - 9; index += 8) {
@@ -146,7 +147,8 @@ export function createEnvironment() {
     buildLandmark(batch, landmark, radiusAt(landmark.up));
     blockers.push({ ...landmark, radius: Math.hypot(landmark.width, landmark.depth) / (2 * planetRadius), kind: landmark.id });
     const size = landmark.design === 'library' ? libraryEnvelope : landmark;
-    shadowAt(landmark.up, size.width * 0.8, size.depth * 0.93);
+    if (landmark.design === 'workshop') shadowAt(landmark.up, 0.82, 0.79);
+    else shadowAt(landmark.up, size.width * 0.8, size.depth * 0.93);
   }
 
   for (const [latitude, longitude, count] of groves) {
@@ -206,7 +208,8 @@ export function createEnvironment() {
   const props = batch.build();
   group.add(sheets.build(), props.group, shadows.build(), signpost);
   // Keep the planting seed and spacing from the existing scene.
-  const collision = blockers.map(block => {
+  const collision = blockers.flatMap(block => {
+    if (block.design === 'workshop') return workshopBlockers(block);
     if (block.design !== 'library') return block;
     const { width, depth } = libraryEnvelope;
     return { ...block, width, depth, radius: Math.hypot(width, depth) / (2 * planetRadius) };
@@ -214,5 +217,6 @@ export function createEnvironment() {
   return {
     group, blockers: [...collision, ...groundCover],
     props: [...props.group.children, ...signpost.children], buildingParts: props.landmarks,
+    walkSurfaces: props.group.children.filter(mesh => mesh.geometry.userData.walkable),
   };
 }
