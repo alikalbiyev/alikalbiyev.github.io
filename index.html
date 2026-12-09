@@ -8,15 +8,15 @@
   <body>
     <!-- site-header -->
     <main class="home site-width">
-      <section class="intro paper" aria-labelledby="profile-name">
+      <section class="intro" aria-labelledby="profile-name">
         <div class="profile-photo" role="img" aria-label="Profile photo placeholder"></div>
         <h1 id="profile-name">Your Name</h1>
         <p>A short introduction about you and your studies goes here.</p>
-        <button class="explore-button" type="button" aria-controls="planet-world" aria-expanded="false" disabled>Start Exploring</button>
+        <button class="explore-button" type="button" aria-controls="planet-world" aria-expanded="false" disabled>Start Exploring <span aria-hidden="true">→</span></button>
       </section>
-      <div class="planet-space paper" id="planet-world">
+      <div class="planet-space" id="planet-world">
         <div class="exploration-controls" hidden>
-          <p id="exploration-instructions">Click or tap the terrain to walk.</p>
+          <p id="exploration-instructions">Click or tap to walk.</p>
           <button class="return-button exit-exploration" type="button">Exit Exploration</button>
         </div>
         <div class="planet-stage">

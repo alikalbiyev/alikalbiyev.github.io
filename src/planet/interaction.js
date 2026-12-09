@@ -2,7 +2,7 @@ import { Raycaster, Vector2 } from 'three';
 import { buildingPage, forgetWorld, readWorld, saveWorld } from '../world-state.js';
 import { createEntranceTransition } from './entrance-transition.js';
 
-export function bindExploration(home, { canvas, camera, planet, character, buildings, movement, render, resize }) {
+export function bindExploration(home, { canvas, camera, planet, character, buildings, movement, render, resize, setCameraMode }) {
   const start = home.querySelector('.explore-button');
   const exit = home.querySelector('.exit-exploration');
   const controls = home.querySelector('.exploration-controls');
@@ -31,6 +31,7 @@ export function bindExploration(home, { canvas, camera, planet, character, build
     if (active) canvas.setAttribute('aria-describedby', 'exploration-instructions');
     else canvas.removeAttribute('aria-describedby');
     buildings.setActive(active);
+    setCameraMode(active);
   }
 
   function cancelWalk() {
@@ -54,11 +55,11 @@ export function bindExploration(home, { canvas, camera, planet, character, build
     const snapshot = readWorld(root);
     if (!snapshot) return false;
 
+    setExploring(true);
     movement.restore(snapshot);
     camera.position.fromArray(snapshot.camera.position);
     camera.quaternion.fromArray(snapshot.camera.orientation);
     camera.zoom = snapshot.camera.zoom;
-    setExploring(true);
     return true;
   }
 

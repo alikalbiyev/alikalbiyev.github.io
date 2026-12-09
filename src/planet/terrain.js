@@ -78,10 +78,10 @@ function createTerrainPalette() {
   const width = 96;
   const height = 16;
   const pixels = new Uint8Array(width * height * 4);
-  const meadow = new Color('#a0b95e');
-  const grassTop = new Color('#afc565');
-  const soil = new Color('#925a38');
-  const cardboard = new Color('#d5a366');
+  const meadow = new Color('#87a950');
+  const grassTop = new Color('#a0b961');
+  const soil = new Color('#905637');
+  const cardboard = new Color('#d1a267');
   const edgeColor = new Color();
   const color = new Color();
 
