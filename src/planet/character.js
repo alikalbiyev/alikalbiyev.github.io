@@ -1,10 +1,10 @@
-import {
-  AnimationClip, BoxGeometry, Group, InterpolateSmooth, Matrix4, Mesh, MeshLambertMaterial,
-  NumberKeyframeTrack, Vector3,
-} from 'three';
+import { BoxGeometry, Group, Matrix4, Mesh, MeshLambertMaterial, Vector3 } from 'three';
 import { createTerrainSampler } from './terrain.js';
 
-export const soleInset = 0.005;
+export const characterScale = 0.60;
+export const soleInset = 0.005 * characterScale;
+export const characterClearance = 0.10 * characterScale;
+export const legRig = { hip: 0.228, upper: 0.094, lower: 0.091, ankle: 0.046 };
 
 const palette = {
   skin: '#f1bd96',
@@ -14,6 +14,7 @@ const palette = {
   sweater: '#d88c79',
   pocket: '#e5aa92',
   trousers: '#8292b1',
+  cuffs: '#7385a4',
   boots: '#586982',
   trim: '#fbebcb',
 };
@@ -22,13 +23,6 @@ const materials = Object.fromEntries(
   Object.entries(palette).map(([name, color]) => [name, new MeshLambertMaterial({ color })]),
 );
 const cube = new BoxGeometry();
-
-const walkTimes = [0, 0.2, 0.4, 0.6, 0.8];
-const limbSwings = { leftLeg: 0.52, rightLeg: -0.52, leftArm: -0.38, rightArm: 0.38 };
-const walkTracks = Object.entries(limbSwings).map(([limb, swing]) => new NumberKeyframeTrack(
-  `${limb}.rotation[x]`, walkTimes, [0, swing, 0, -swing, 0], InterpolateSmooth,
-));
-const walk = new AnimationClip('walk', -1, walkTracks);
 
 function addBlock(parent, material, size, position) {
   const block = new Mesh(cube, materials[material]);
@@ -49,36 +43,41 @@ function addPivot(parent, name, x, y) {
 export function createCharacter() {
   const character = new Group();
   character.name = 'Paper explorer';
-  character.animations.push(walk);
+  character.scale.setScalar(characterScale);
+  const pelvis = addPivot(character, 'pelvis', 0, legRig.hip);
 
-  addBlock(character, 'sweater', [0.234, 0.166, 0.137], [0, 0.263, 0]);
-  addBlock(character, 'trim', [0.084, 0.019, 0.009], [0, 0.33, 0.069]);
-  addBlock(character, 'pocket', [0.049, 0.038, 0.008], [0.055, 0.257, 0.069]);
+  addBlock(pelvis, 'trousers', [0.191, 0.045, 0.125], [0, 0.005, 0]);
+  addBlock(pelvis, 'sweater', [0.217, 0.160, 0.134], [0, 0.085, 0]);
+  addBlock(pelvis, 'trim', [0.082, 0.018, 0.009], [0, 0.148, 0.068]);
+  addBlock(pelvis, 'pocket', [0.047, 0.036, 0.008], [0.051, 0.078, 0.068]);
 
-  const head = addPivot(character, 'head', 0, 0.453);
-  addBlock(head, 'skin', [0.244, 0.216, 0.214], [0, 0, 0]);
-  addBlock(head, 'hair', [0.252, 0.049, 0.223], [0, 0.094, -0.001]);
-  addBlock(head, 'hair', [0.097, 0.04, 0.012], [-0.063, 0.069, 0.107]);
-  addBlock(head, 'hair', [0.024, 0.082, 0.16], [-0.112, 0.044, -0.025]);
+  const head = addPivot(pelvis, 'head', 0, 0.242);
+  addBlock(head, 'skin', [0.228, 0.184, 0.202], [0, 0, 0]);
+  addBlock(head, 'hair', [0.236, 0.046, 0.210], [0, 0.078, -0.001]);
+  addBlock(head, 'hair', [0.094, 0.035, 0.011], [-0.059, 0.056, 0.101]);
+  addBlock(head, 'hair', [0.024, 0.072, 0.150], [-0.106, 0.037, -0.024]);
 
   for (const side of [-1, 1]) {
     const name = side < 0 ? 'left' : 'right';
-    const arm = addPivot(character, `${name}Arm`, side * 0.164, 0.327);
-    addBlock(arm, 'sweater', [0.076, 0.093, 0.093], [0, -0.04, 0]);
-    addBlock(arm, 'skin', [0.067, 0.075, 0.079], [0, -0.122, 0]);
+    const arm = addPivot(pelvis, `${name}Arm`, side * 0.142, 0.139);
+    addBlock(arm, 'sweater', [0.071, 0.084, 0.079], [0, -0.035, 0]);
+    const elbow = addPivot(arm, 'elbow', 0, -0.072);
+    addBlock(elbow, 'skin', [0.061, 0.077, 0.069], [0, -0.035, 0]);
 
-    const leg = addPivot(character, `${name}Leg`, side * 0.058, 0.18);
-    addBlock(leg, 'trousers', [0.102, 0.129, 0.107], [0, -0.061, 0]).name = 'trousers';
-    const boot = addPivot(leg, 'boot', 0, -0.18);
-    addBlock(boot, 'boots', [0.107, 0.044, 0.137], [0, 0.038, 0.016]);
-    addBlock(boot, 'trim', [0.107, 0.016, 0.137], [0, 0.008, 0.016]);
+    const leg = addPivot(pelvis, `${name}Leg`, side * 0.051, 0);
+    addBlock(leg, 'trousers', [0.085, legRig.upper + 0.009, 0.091], [0, -legRig.upper / 2, 0]).name = 'thigh';
+    const knee = addPivot(leg, 'knee', 0, -legRig.upper);
+    addBlock(knee, 'cuffs', [0.079, legRig.lower + 0.010, 0.085], [0, -legRig.lower / 2, 0]).name = 'shin';
+    const boot = addPivot(knee, 'boot', 0, -legRig.lower - legRig.ankle);
+    addBlock(boot, 'boots', [0.097, 0.040, 0.127], [0, 0.034, 0.013]);
+    addBlock(boot, 'trim', [0.097, 0.014, 0.127], [0, 0.007, 0.013]);
 
-    addBlock(head, 'face', [0.024, 0.024, 0.008], [side * 0.046, 0.012, 0.108]);
-    addBlock(head, 'cheeks', [0.029, 0.014, 0.007], [side * 0.071, -0.026, 0.109]);
-    addBlock(head, 'face', [0.009, 0.013, 0.008], [side * 0.022, -0.042, 0.108]);
+    addBlock(head, 'face', [0.027, 0.026, 0.008], [side * 0.044, 0.006, 0.103]);
+    addBlock(head, 'cheeks', [0.028, 0.014, 0.007], [side * 0.068, -0.028, 0.104]);
+    addBlock(head, 'face', [0.009, 0.013, 0.008], [side * 0.021, -0.043, 0.103]);
   }
 
-  addBlock(head, 'face', [0.04, 0.009, 0.008], [0, -0.049, 0.108]);
+  addBlock(head, 'face', [0.039, 0.009, 0.008], [0, -0.049, 0.103]);
   return character;
 }
 

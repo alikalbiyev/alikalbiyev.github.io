@@ -1,11 +1,11 @@
-import { AnimationMixer, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
+import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { soleInset } from './character.js';
-import { createGait, strideLength } from './gait.js';
+import { createGait } from './gait.js';
 import { bridgeDeckHeight } from './landscape.js';
 import { createTerrainSampler, planetRadius } from './terrain.js';
 
-const walkingSpeed = 0.62;
-const acceleration = 3.2;
+const walkingSpeed = 0.744;
+const acceleration = 3.6;
 const turnSpeed = 8;
 const arrivalTolerance = 0.002;
 
@@ -13,9 +13,6 @@ export function createPlanetMovement(planet, character, navigation) {
   const groundRadius = createTerrainSampler(planet);
   const sampleRadius = direction => groundRadius(direction) + bridgeDeckHeight(direction);
   const gait = createGait(character, sampleRadius);
-  const mixer = new AnimationMixer(character);
-  const walk = mixer.clipAction('walk');
-  const clipDuration = walk.getClip().duration;
 
   const initialPlanetRotation = planet.quaternion.clone();
   const initialPosition = character.position.clone();
@@ -31,32 +28,30 @@ export function createPlanetMovement(planet, character, navigation) {
   const right = new Vector3();
   const localUp = new Vector3();
   const localRight = new Vector3();
+  const headingRight = new Vector3();
   const basis = new Matrix4();
   const rotation = new Quaternion();
   const inversePlanetRotation = new Quaternion();
   let remainingAngle = 0;
   let speed = 0;
-  let strideDistance = 0;
+  let settling = false;
   let hasNextDestination = false;
   let waypoints = [];
 
-  function stop() {
-    remainingAngle = 0;
-    speed = 0;
-    strideDistance = 0;
-    walk.stop();
+  function idleDirections() {
     localUp.copy(character.position).normalize();
-    localRight.set(1, 0, 0).applyQuaternion(character.quaternion);
-    gait.pose(0, 0, localUp, localRight);
+    headingRight.set(1, 0, 0).applyQuaternion(character.quaternion);
+  }
+
+  function resetGait() {
+    idleDirections();
+    gait.reset(localUp, headingRight);
   }
 
   function aim(destination) {
     targetDirection.copy(destination).applyQuaternion(planet.quaternion);
     remainingAngle = targetDirection.angleTo(anchor);
-    if (remainingAngle < arrivalTolerance) {
-      stop();
-      return false;
-    }
+    if (remainingAngle < arrivalTolerance) return false;
 
     rotation.setFromUnitVectors(targetDirection, anchor);
     axis.set(rotation.x, rotation.y, rotation.z).normalize();
@@ -65,7 +60,7 @@ export function createPlanetMovement(planet, character, navigation) {
     forward.crossVectors(anchor, axis).normalize();
     right.crossVectors(anchor, forward).normalize();
     desiredHeading.setFromRotationMatrix(basis.makeBasis(right, anchor, forward));
-    if (!walk.isRunning()) walk.reset().play();
+    settling = false;
     return true;
   }
 
@@ -73,8 +68,10 @@ export function createPlanetMovement(planet, character, navigation) {
     while (waypoints.length) {
       if (aim(waypoints.shift())) return true;
     }
-    stop();
-    return false;
+    remainingAngle = 0;
+    speed = 0;
+    settling = true;
+    return true;
   }
 
   function planRoute(destination) {
@@ -96,19 +93,26 @@ export function createPlanetMovement(planet, character, navigation) {
   }
 
   function update(deltaSeconds) {
-    if (!remainingAngle) return false;
-    if (deltaSeconds <= 0) return true;
+    if (deltaSeconds <= 0) return !!remainingAngle || settling;
+    if (!remainingAngle) {
+      if (!settling) return false;
+      idleDirections();
+      settling = gait.update(deltaSeconds, 0, 0, 0, localUp, headingRight, headingRight);
+      return settling;
+    }
 
-    heading.rotateTowards(desiredHeading, turnSpeed * deltaSeconds);
+    const turnLeft = heading.angleTo(desiredHeading);
+    const turn = Math.min(turnSpeed * deltaSeconds, turnLeft * (1 - Math.exp(-14 * deltaSeconds)));
+    if (turnLeft < 0.004) heading.copy(desiredHeading);
+    else heading.rotateTowards(desiredHeading, turn);
     const distanceLeft = remainingAngle * planetRadius;
     // Brake before turning to a new destination, and ease down on the final step.
-    const shouldBrake = hasNextDestination || heading.angleTo(desiredHeading) > 0.12;
-    const targetSpeed = shouldBrake ? 0 : Math.min(walkingSpeed, Math.sqrt(2 * acceleration * distanceLeft));
+    const alignment = 1 - MathUtils.smoothstep(heading.angleTo(desiredHeading), 0.12, 0.48);
+    const targetSpeed = hasNextDestination ? 0 : Math.min(walkingSpeed * alignment, Math.sqrt(2 * acceleration * distanceLeft));
     const speedChange = acceleration * deltaSeconds;
     const nextSpeed = speed + MathUtils.clamp(targetSpeed - speed, -speedChange, speedChange);
     const distance = Math.min(distanceLeft, (speed + nextSpeed) * 0.5 * deltaSeconds);
     speed = nextSpeed;
-    strideDistance = (strideDistance + distance) % strideLength;
 
     const step = distance / planetRadius;
     planet.quaternion.premultiply(rotation.setFromAxisAngle(axis, step)).normalize();
@@ -120,12 +124,9 @@ export function createPlanetMovement(planet, character, navigation) {
     character.position.copy(localUp).multiplyScalar(sampleRadius(localUp) - soleInset);
     character.quaternion.multiplyQuaternions(inversePlanetRotation, heading);
 
-    const gaitWeight = MathUtils.smoothstep(speed, 0, 0.24);
-    walk.setEffectiveWeight(gaitWeight);
-    mixer.update(distance * clipDuration / strideLength);
-    if (gaitWeight) localRight.copy(right).applyQuaternion(inversePlanetRotation);
-    else localRight.set(1, 0, 0).applyQuaternion(character.quaternion);
-    gait.pose(strideDistance, gaitWeight, localUp, localRight);
+    localRight.copy(right).applyQuaternion(inversePlanetRotation);
+    headingRight.set(1, 0, 0).applyQuaternion(character.quaternion);
+    gait.update(deltaSeconds, distance, remainingAngle * planetRadius, speed / walkingSpeed, localUp, localRight, headingRight);
 
     if (hasNextDestination && (!speed || !remainingAngle)) {
       hasNextDestination = false;
@@ -142,7 +143,10 @@ export function createPlanetMovement(planet, character, navigation) {
   function pause() {
     hasNextDestination = false;
     waypoints = [];
-    stop();
+    remainingAngle = 0;
+    speed = 0;
+    settling = false;
+    resetGait();
   }
 
   function restore({ position, orientation, planetRotation }) {
@@ -154,13 +158,13 @@ export function createPlanetMovement(planet, character, navigation) {
   }
 
   function reset() {
-    pause();
     planet.quaternion.copy(initialPlanetRotation);
     character.position.copy(initialPosition);
     character.quaternion.copy(initialCharacterRotation);
     heading.multiplyQuaternions(initialPlanetRotation, initialCharacterRotation);
-    gait.reset();
+    pause();
   }
 
+  resetGait();
   return { walkTo, update, reset, pause, restore };
 }

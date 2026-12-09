@@ -98,11 +98,12 @@ export function isWater(up, clearance = 0) {
 }
 
 export function isBridgeLane(up) {
+  // Leave room between the walking line and the rails for both planted boots.
   return bridges.some((bridge) => {
     const facing = up.dot(bridge.up);
     return facing > 0.96
       && Math.abs(up.dot(bridge.across)) < Math.sin((bridge.halfLength + 0.07) / planetRadius)
-      && Math.abs(up.dot(bridge.along)) < Math.sin((bridge.halfWidth - 0.055) / planetRadius);
+      && Math.abs(up.dot(bridge.along)) < Math.sin((bridge.halfWidth - 0.068) / planetRadius);
   });
 }
 

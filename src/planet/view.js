@@ -3,7 +3,7 @@ import {
   OrthographicCamera, Scene, Vector3, WebGLRenderer,
 } from 'three';
 import { createBuildingInteraction } from './building-interaction.js';
-import { createSurfaceCharacter } from './character.js';
+import { characterScale, createSurfaceCharacter } from './character.js';
 import { createPaperClouds } from './clouds.js';
 import { bindExploration } from './interaction.js';
 import { createEnvironment } from './environment.js';
@@ -13,7 +13,7 @@ import { createNavigation } from './navigation.js';
 import { createPlanet, planetRadius } from './terrain.js';
 
 function createContactShadow() {
-  const geometry = new CircleGeometry(0.184, 24).rotateX(-Math.PI / 2);
+  const geometry = new CircleGeometry(0.184 * characterScale, 24).rotateX(-Math.PI / 2);
   const colors = Array.from({ length: geometry.attributes.position.count }, (_, index) =>
     [0.13, 0.19, 0.10, index === 0 ? 0.34 : 0]).flat();
   geometry.setAttribute('color', new Float32BufferAttribute(colors, 4));
@@ -85,7 +85,7 @@ function mountPlanet(stage, canvas) {
     }
 
     groundUp.copy(character.position).normalize();
-    contactShadow.position.copy(character.position).addScaledVector(groundUp, 0.014);
+    contactShadow.position.copy(character.position).addScaledVector(groundUp, 0.014 * characterScale);
     contactShadow.quaternion.setFromUnitVectors(shadowUp, groundUp);
     scene.updateMatrixWorld();
     camera.updateMatrixWorld();

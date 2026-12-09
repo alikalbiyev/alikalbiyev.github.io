@@ -1,10 +1,13 @@
 import { Quaternion, Vector3 } from 'three';
+import { characterClearance } from './character.js';
 import { isBridgeLane, pond, river } from './landscape.js';
 import { planetRadius } from './terrain.js';
 
 export function createNavigation(geometry, blockers) {
-  const margin = 0.038;
-  const solid = blockers.map(block => ({ ...block, edge: Math.cos(block.radius + margin) }));
+  const margin = characterClearance / planetRadius;
+  const solid = blockers.map(block => ({
+    ...block, edge: Math.cos(block.radius + (block.right ? Math.SQRT2 : 1) * margin),
+  }));
   const wet = [{ up: pond.up, width: pond.radius }, ...river]
     .map(({ up, width }) => ({ up, edge: Math.cos(width + margin) }));
   const sample = new Vector3();
@@ -19,7 +22,7 @@ export function createNavigation(geometry, blockers) {
       if (!block.right) return false;
       const x = Math.abs(up.dot(block.right)) * planetRadius / facing;
       const z = Math.abs(up.dot(block.forward)) * planetRadius / facing;
-      if (x < block.width / 2 + 0.10 && z < block.depth / 2 + 0.10) return false;
+      if (x < block.width / 2 + characterClearance && z < block.depth / 2 + characterClearance) return false;
     }
     return !wet.some(point => up.dot(point.up) > point.edge) || isBridgeLane(up);
   }
