@@ -1,4 +1,5 @@
 import { DirectionalLight, HemisphereLight, OrthographicCamera, Scene, WebGLRenderer } from 'three';
+import { createSurfaceCharacter } from './character.js';
 import { createPaperClouds } from './clouds.js';
 import { createPlanet } from './terrain.js';
 
@@ -14,6 +15,7 @@ function mountPlanet(stage, canvas) {
 
   const planet = createPlanet();
   planet.position.y = -0.1;
+  planet.add(createSurfaceCharacter(planet));
   scene.add(planet);
 
   const clouds = createPaperClouds();
