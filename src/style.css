@@ -294,32 +294,23 @@ h1 {
   --paper-fill: #f7e5b9;
 }
 
-.world-transition, .world-arrival::before {
+.world-transition {
   position: fixed;
   z-index: 2;
   inset: 0;
   background: var(--cream);
-}
-
-.world-transition {
   opacity: 0;
 }
 
-.world-arrival::before {
+.page-revealing .page-loading-overlay {
+  display: grid;
   pointer-events: none;
-  animation: reveal-world-page 280ms ease-out both;
-  content: '';
+  animation: reveal-page 160ms ease-out both;
 }
 
-@keyframes reveal-world-page {
+@keyframes reveal-page {
   from { opacity: 1; }
-  to { opacity: 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .world-arrival::before {
-    content: none;
-  }
+  to { opacity: 0; visibility: hidden; }
 }
 
 .world-page:has(.is-exploring) {

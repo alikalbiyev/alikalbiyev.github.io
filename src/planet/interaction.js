@@ -1,4 +1,5 @@
 import { Raycaster, Vector2 } from 'three';
+import { coverPage, revealPage } from '../page-loading.js';
 import { buildingPage, forgetWorld, readWorld, saveWorld } from '../world-state.js';
 import { createEntranceTransition } from './entrance-transition.js';
 
@@ -140,15 +141,23 @@ export function bindExploration(home, { canvas, camera, planet, character, build
   });
 
   start.disabled = false;
-  if (restore()) resize();
+  const restored = restore();
 
-  window.addEventListener('pagehide', () => {
+  window.addEventListener('pagehide', (event) => {
     if (exploring && !entering) record();
+    // A cached page can still contain the outgoing zoomed camera frame.
+    if (exploring && event.persisted) coverPage();
   });
   window.addEventListener('pageshow', (event) => {
-    if (event.persisted && restore()) {
-      resize();
-      exit.focus({ preventScroll: true });
+    if (!event.persisted || !exploring) return;
+    const reopened = restore();
+    if (!reopened) {
+      movement.reset();
+      setExploring(false);
     }
+    resize();
+    revealPage(reopened);
+    if (reopened) exit.focus({ preventScroll: true });
   });
+  return restored;
 }

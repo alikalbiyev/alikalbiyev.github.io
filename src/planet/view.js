@@ -23,7 +23,8 @@ function createContactShadow() {
   return new Mesh(geometry, new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }));
 }
 
-function mountPlanet(stage, canvas) {
+export function mountPlanet(stage) {
+  const canvas = stage.querySelector('canvas');
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
   const scene = new Scene();
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 20);
@@ -117,21 +118,12 @@ function mountPlanet(stage, canvas) {
   const navigation = createNavigation(planet.geometry, environment.blockers, { decorativeCollisions: false });
   const movement = createPlanetMovement(planet, character, navigation);
   const tracking = createGlobeTracking(planet, character);
-  bindExploration(stage.closest('.home'), {
+  const restored = bindExploration(stage.closest('.home'), {
     canvas, camera, planet, character, buildings, movement, tracking, walkSurfaces: environment.walkSurfaces,
     render, resize, setCameraMode,
   });
   new ResizeObserver(resize).observe(canvas);
   canvas.addEventListener('webglcontextrestored', resize);
-}
-
-const stage = document.querySelector('.planet-stage');
-const canvas = stage.querySelector('canvas');
-
-try {
-  mountPlanet(stage, canvas);
-} catch (error) {
-  canvas.hidden = true;
-  stage.querySelector('.planet-fallback').hidden = false;
-  console.warn('Could not initialize the planet preview.', error);
+  resize();
+  return restored;
 }

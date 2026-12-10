@@ -20,19 +20,55 @@ const footer = `
       </a>
     </footer>`;
 
+const loadingOverlay = '<div class="page-loading-overlay" role="status"><span>Loading portfolio…</span></div>';
+const loadingHead = `
+    <style>
+      html.page-loading:root { background: #fff3d8; }
+      .page-loading body > :not(.page-loading-overlay) { visibility: hidden; }
+      .page-loading-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 3;
+        display: none;
+        place-items: center;
+        background: #fff3d8;
+        color: #253b32;
+        font: 600 .9rem system-ui, sans-serif;
+      }
+      .page-loading .page-loading-overlay { display: grid; }
+      .page-loading-overlay span {
+        padding: .65rem 1rem;
+        background: #f5e4bf;
+        clip-path: polygon(0 5%, 27% 0, 62% 4%, 98% 0, 100% 92%, 73% 100%, 35% 95%, 2% 100%);
+        opacity: 0;
+      }
+      .page-loading .page-loading-overlay span { animation: loading-label 0s 180ms forwards; }
+      @keyframes loading-label { to { opacity: 1; } }
+    </style>
+    <script>
+      document.documentElement.classList.add('page-loading');
+      window.addEventListener('error', (event) => {
+        if (event.target?.tagName === 'SCRIPT' && event.target.type === 'module') {
+          document.documentElement.classList.remove('page-loading');
+        }
+      }, true);
+    </script>`;
+
 export function portfolioLayout(root) {
   return {
     name: 'portfolio-layout',
-    transformIndexHtml(html, { filename }) {
-      const pageDirectory = dirname(filename);
-      const currentDirectory = relative(root, pageDirectory).replaceAll(sep, '/');
-      const pathToRoot = relative(pageDirectory, root).replaceAll(sep, '/') || '.';
-      const links = pages.map(({ directory, label }) => {
-        const href = directory ? `${pathToRoot}/${directory}/` : `${pathToRoot}/`;
-        const current = directory === currentDirectory ? ' aria-current="page"' : '';
-        return `          <li><a href="${href}"${current}>${label}</a></li>`;
-      });
-      const header = `
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html, { filename }) {
+        const pageDirectory = dirname(filename);
+        const currentDirectory = relative(root, pageDirectory).replaceAll(sep, '/');
+        const pathToRoot = relative(pageDirectory, root).replaceAll(sep, '/') || '.';
+        const links = pages.map(({ directory, label }) => {
+          const href = directory ? `${pathToRoot}/${directory}/` : `${pathToRoot}/`;
+          const current = directory === currentDirectory ? ' aria-current="page"' : '';
+          return `          <li><a href="${href}"${current}>${label}</a></li>`;
+        });
+        const header = `
     <header class="site-header site-width">
       <nav aria-label="Primary">
         <ul>
@@ -41,8 +77,14 @@ ${links.join('\n')}
       </nav>
     </header>`;
 
-      return html.replace('<!-- site-header -->', header.trimStart())
-        .replace('<!-- site-footer -->', footer.trimStart());
+        return html.replace('</head>', `${loadingHead}
+    <link rel="preload" as="font" href="${pathToRoot}/src/assets/fraunces-latin.woff2" type="font/woff2" crossorigin>
+    <link rel="preload" as="image" href="${pathToRoot}/src/assets/paper-grain.png">
+    <link rel="stylesheet" href="${pathToRoot}/src/style.css">
+  </head>`)
+          .replace('<!-- site-header -->', header.trimStart())
+          .replace('<!-- site-footer -->', `${footer.trimStart()}\n    ${loadingOverlay}`);
+      },
     },
   };
 }

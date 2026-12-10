@@ -70,11 +70,11 @@ export function setupWorldReturn(link) {
   const referrer = document.referrer ? new URL(document.referrer) : null;
   const fromHome = referrer?.origin === root.origin
     && (referrer.pathname === root.pathname || referrer.pathname === `${root.pathname}index.html`);
+  const enteringFromWorld = current.searchParams.get(marker) === 'entry' && fromHome;
 
   if (current.searchParams.get(marker) === 'entry') {
     current.searchParams.delete(marker);
     history.replaceState({ ...history.state, [arrivalStateKey]: fromHome }, '', current);
-    if (fromHome) document.body.classList.add('world-arrival');
   }
 
   function refreshLink() {
@@ -86,11 +86,13 @@ export function setupWorldReturn(link) {
   refreshLink();
   window.addEventListener('pageshow', refreshLink);
 
-  if (history.state?.[arrivalStateKey] && history.length > 1) {
+  const arrivedFromWorld = history.state?.[arrivalStateKey] === true;
+  if (arrivedFromWorld && history.length > 1) {
     link.addEventListener('click', (event) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       history.back();
     });
   }
+  return enteringFromWorld;
 }

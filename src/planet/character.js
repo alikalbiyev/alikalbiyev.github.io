@@ -69,7 +69,8 @@ export function createCharacter() {
     addBlock(leg, 'trousers', [0.085, legRig.upper + 0.009, 0.091], [0, -legRig.upper / 2, 0]).name = 'thigh';
     const knee = addPivot(leg, 'knee', 0, -legRig.upper);
     addBlock(knee, 'cuffs', [0.079, legRig.lower + 0.010, 0.085], [0, -legRig.lower / 2, 0]).name = 'shin';
-    const boot = addPivot(knee, 'boot', 0, -legRig.lower - legRig.ankle);
+    const ankle = addPivot(knee, 'ankle', 0, -legRig.lower);
+    const boot = addPivot(ankle, 'boot', 0, -legRig.ankle);
     addBlock(boot, 'boots', [0.097, 0.040, 0.127], [0, 0.034, 0.013]);
     addBlock(boot, 'trim', [0.097, 0.014, 0.127], [0, 0.007, 0.013]);
 
