@@ -1,4 +1,5 @@
 import { buildLibrary } from './library.js';
+import { buildPavilion } from './pavilion.js';
 import { buildWorkshop } from './workshop.js';
 
 const cream = '#f6deb0';
@@ -19,27 +20,6 @@ function door(stamp, x, z, width, height, color) {
   stamp('box', '#b3a18a', [x, 0.013, z + 0.055], [width + 0.09, 0.034, 0.127]);
 }
 
-function cottage(stamp) {
-  const wall = '#e8be79';
-  stamp('box', '#b79a73', [0, 0.011, 0], [0.69, 0.14, 0.55]);
-  stamp('box', wall, [0, 0.32, 0], [0.66, 0.55, 0.52]);
-  stamp('gable', wall, [0, 0.58, 0], [0.66, 0.275, 0.52]);
-  for (const side of [-1, 1]) {
-    const angle = -side * 0.695;
-    stamp('box', '#b3543d', [side * 0.185, 0.711, 0], [0.49, 0.045, 0.66], [0, 0, angle]);
-    stamp('box', '#e18059', [side * 0.185, 0.727, 0.326], [0.48, 0.018, 0.018], [0, 0, angle]);
-    for (const x of [0.095, 0.19, 0.285]) {
-      stamp('box', '#c06347', [side * x, 0.866 - x * 0.83, 0], [0.012, 0.011, 0.63], [0, 0, angle]);
-    }
-  }
-  stamp('box', '#a45b46', [-0.19, 0.814, -0.092], [0.115, 0.207, 0.121]);
-  stamp('box', '#d7aa81', [-0.19, 0.925, -0.092], [0.15, 0.026, 0.15]);
-  door(stamp, -0.115, 0.261, 0.188, 0.475, '#6a8672');
-  window(stamp, 0.158, 0.345, 0.264, 0.15, 0.15);
-  stamp('disk', cream, [0, 0.687, 0.268], [0.097, 0.025, 0.097], [Math.PI / 2, 0, 0]);
-  stamp('disk', glass, [0, 0.687, 0.286], [0.07, 0.016, 0.07], [Math.PI / 2, 0, 0]);
-}
-
 function postOffice(stamp) {
   stamp('box', '#b29680', [0, 0.012, 0], [0.51, 0.14, 0.43]);
   stamp('box', '#dcad97', [0, 0.295, 0], [0.48, 0.49, 0.39]);
@@ -55,10 +35,10 @@ function postOffice(stamp) {
   }
 }
 
-const designs = { cottage, workshop: buildWorkshop, library: buildLibrary, 'post office': postOffice };
+const designs = { pavilion: buildPavilion, workshop: buildWorkshop, library: buildLibrary, 'post office': postOffice };
 
 export function buildLandmark(batch, landmark, radius) {
   const { id, design, up, right, forward } = landmark;
-  const painted = design === 'library' || design === 'workshop';
+  const painted = design !== 'post office';
   designs[design](batch.at(up, right, forward, up.clone().multiplyScalar(radius), id, painted));
 }

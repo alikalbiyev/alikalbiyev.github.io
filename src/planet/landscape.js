@@ -59,7 +59,8 @@ function site(id, design, label, bearing, distance, arrival, [width, depth, heig
 export const landmarks = [
   site('about', 'library', 'About Me', 305, 3.57, [33, -133], [0.76, 0.58, 0.91]),
   site('projects', 'workshop', 'Projects', 32, 3.09, [52, 62], [0.83, 0.59, 0.87], -0.12),
-  site('personal-info', 'cottage', 'Personal Info', 219, 3.34, [-35, -82], [0.69, 0.55, 0.93], -0.115),
+  // Keep the established trail endpoints. The new structure has its own envelope in pavilion-site.js.
+  site('personal-info', 'pavilion', 'Personal Info', 219, 3.34, [-35, -82], [0.69, 0.55, 0.93], -0.115),
   site('contact', 'post office', 'Contact', 121, 3.47, [-35, 34], [0.51, 0.43, 0.68], -0.094),
 ];
 
@@ -100,7 +101,7 @@ export function bridgeDeckHeight(up) {
   return 0;
 }
 
-const [library, workshop, cottage, postOffice] = landmarks;
+const [library, workshop, pavilion, postOffice] = landmarks;
 const [upper, lower] = bridges;
 
 function bridgeEnds(bridge, from) {
@@ -123,7 +124,7 @@ function trail(...points) {
 export const villageApproaches = [
   [trail(library.trailhead, plazaPoint(305, 0.7), [50, -76], [48, -99], [31, -119], library.approach)],
   [trail(workshop.trailhead, plazaPoint(36, 0.65), [49, -10], [52, 15], [50, 38], workshop.approach)],
-  [trail(cottage.trailhead, plazaPoint(221, 0.62), [8, -56], [-10, -66], [-23, -72], cottage.approach)],
+  [trail(pavilion.trailhead, plazaPoint(221, 0.62), [8, -56], [-10, -66], [-23, -72], pavilion.approach)],
   [
     trail(postOffice.trailhead, plazaPoint(119, 0.66), upperFork, [1, -30], [-15, -41], [-29, -32], [-34, -18],
       offsetDirection(lowerWest, lower.across, -0.10), lowerWest),
@@ -136,8 +137,8 @@ export const villageLoop = [
   trail(workshop.approach, [45, 59], [39, 65], [34, 72], [23, 75], [11, 65], eastFork,
     [-13, 54], [-31, 48], [-42, 43], postOffice.approach),
   trail(postOffice.approach, [-47, 34], [-57, 13], [-67, -18], [-72, -58],
-    [-59, -72], [-48, -74], [-40, -74], cottage.approach),
-  trail(cottage.approach, [-20, -83], [-11, -112], [6, -131], [18, -132], library.approach),
+    [-59, -72], [-48, -74], [-40, -74], pavilion.approach),
+  trail(pavilion.approach, [-20, -83], [-11, -112], [6, -131], [18, -132], library.approach),
 ];
 export const riversideTrail = [
   trail(upperFork, [12, -16], offsetDirection(upperWest, upper.across, -0.095), upperWest),

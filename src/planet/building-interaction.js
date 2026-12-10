@@ -1,6 +1,7 @@
 import { Color, Raycaster, Sphere, Vector2, Vector3 } from 'three';
 import { landmarks } from './landscape.js';
 import { libraryEnvelope } from './library.js';
+import { pavilionEnvelope } from './pavilion-site.js';
 import { planetRadius, terrainRadiusAt } from './terrain.js';
 import { workshopEnvelope } from './workshop-site.js';
 
@@ -9,7 +10,7 @@ function owner(hit) {
   return hit.object.userData.landmarks?.get(hit.instanceId);
 }
 
-const envelopes = { library: libraryEnvelope, workshop: workshopEnvelope };
+const envelopes = { library: libraryEnvelope, workshop: workshopEnvelope, pavilion: pavilionEnvelope };
 
 function createLabel(layer, landmark, enter) {
   const note = document.createElement('div');
