@@ -1,0 +1,75 @@
+@media (width > 44rem) {
+  .scrapbook-grid.project-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.project-media {
+  align-self: start;
+  margin: 0;
+}
+
+.project-photo {
+  display: block;
+  padding: 0.35rem;
+  border: 1px solid #b69f75;
+  background: #fff9e9 var(--grain);
+  box-shadow: 2px 3px 0 #9b7a4933, 0 4px 8px #74573118;
+  cursor: zoom-in;
+}
+
+.project-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+}
+
+.project-media figcaption,
+.project-preview-caption {
+  margin: 0.45rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.project-preview {
+  width: min(64rem, calc(100% - 1.5rem));
+  max-height: calc(100% - 1.5rem);
+  padding: clamp(0.85rem, 2.5vw, 1.4rem);
+  border: 1px solid #b69f75;
+  background: var(--cream) var(--grain);
+  color: var(--ink);
+  box-shadow: 0 5px 25px #31221450;
+}
+
+.project-preview::backdrop {
+  background: #2d261d99;
+}
+
+.project-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  margin-bottom: 0.75rem;
+}
+
+.project-preview-header h2 {
+  font-size: clamp(1.2rem, 2.8vw, 1.75rem);
+  line-height: 1.2;
+}
+
+.project-preview-header button {
+  color: inherit;
+  cursor: pointer;
+}
+
+.project-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100dvh - 9rem);
+  margin-inline: auto;
+  object-fit: contain;
+}

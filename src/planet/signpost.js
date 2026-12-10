@@ -30,11 +30,17 @@ function lettering(title) {
   canvas.width = 256;
   canvas.height = 64;
   const ink = canvas.getContext('2d');
-  ink.font = 'bold 46px Georgia, serif';
+  const fontSize = 46;
+  const maxWidth = 246;
+  ink.font = `bold ${fontSize}px Georgia, serif`;
+  const textWidth = ink.measureText(title).width;
+  if (textWidth > maxWidth) {
+    ink.font = `bold ${Math.floor(fontSize * maxWidth / textWidth)}px Georgia, serif`;
+  }
   ink.textBaseline = 'middle';
   ink.textAlign = 'center';
   ink.fillStyle = '#402b21';
-  ink.fillText(title, 128, 33, 246);
+  ink.fillText(title, 128, 33, maxWidth);
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
   map.anisotropy = 4;

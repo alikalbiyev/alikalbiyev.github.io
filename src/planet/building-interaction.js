@@ -12,6 +12,7 @@ function owner(hit) {
 }
 
 const envelopes = { library: libraryEnvelope, workshop: workshopEnvelope, pavilion: pavilionEnvelope, postbox: postboxEnvelope };
+const interactionRangeScale = 1.1;
 
 function createLabel(layer, landmark, enter) {
   const note = document.createElement('div');
@@ -59,8 +60,9 @@ export function createBuildingInteraction(stage, { planet, character, camera, en
 
   function enter(id) {
     const building = buildings.get(id);
-    if (!active || !isNearby(building)) return;
+    if (!active || !isNearby(building)) return false;
     onEnter(building.id, position.copy(building.entryTarget ?? building.center).applyMatrix4(planet.matrixWorld));
+    return true;
   }
 
   const buildings = new Map(landmarks.map((landmark) => {
@@ -71,7 +73,7 @@ export function createBuildingInteraction(stage, { planet, character, camera, en
       ...landmark,
       center: landmark.up.clone().multiplyScalar(ground + focusHeight),
       roof: landmark.up.clone().multiplyScalar(ground + height + 0.08),
-      reach: Math.cos(reachDistance / planetRadius),
+      reach: Math.cos(reachDistance * interactionRangeScale / planetRadius),
       bounds: Math.hypot(width * 0.64, depth * 0.65, height * 0.62),
       entrance,
       highlighted: false,
@@ -92,7 +94,7 @@ export function createBuildingInteraction(stage, { planet, character, camera, en
     if (facing <= 0) return false;
     const scale = planetRadius / facing;
     const forward = up.dot(building.forward) * scale;
-    return forward >= entrance.near && forward <= entrance.far
+    return forward >= entrance.near && forward <= entrance.far * interactionRangeScale
       && Math.abs(up.dot(building.right) * scale) <= entrance.halfWidth;
   }
 

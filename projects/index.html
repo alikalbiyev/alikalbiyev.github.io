@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Projects | Ali Kalbiyev</title>
+    <link rel="stylesheet" href="./style.css">
   </head>
   <body>
     <!-- site-header -->
@@ -13,25 +14,46 @@
         <a class="return-button" href="../"><span aria-hidden="true">&#8592;</span> Return to World</a>
       </header>
       <div class="scrapbook-grid project-grid">
-        <!-- Replace each image placeholder with an img using the project-image class and descriptive alt text. -->
         <article class="scrapbook-card">
-          <h2>Project 1</h2>
-          <div class="project-image">Image placeholder</div>
-          <p>[Add a short description of Project 1.]</p>
+          <h2>Project 1 &mdash; Logic Gates</h2>
+          <figure class="project-media">
+            <a class="project-photo" href="../assets/projects/snapshot.webp" aria-label="Enlarge Logic Gates image" aria-describedby="logic-gates-caption">
+              <img src="../assets/projects/snapshot.webp" width="1600" height="900" decoding="async" alt="Fictional Logic Gates team graphic with four mock wanted portraits">
+            </a>
+            <figcaption id="logic-gates-caption" hidden>Fictional team-project graphic</figcaption>
+          </figure>
+          <p>We built OR, NOR, and AND logic gates to understand how digital circuits work and how basic logical operations are performed in practice.</p>
         </article>
         <article class="scrapbook-card">
-          <h2>Project 2 (Hour of Code)</h2>
-          <div class="project-image">Image placeholder</div>
-          <p>[Add a short description of the Hour of Code project.]</p>
+          <h2>Project 2 &mdash; Hour of Code</h2>
+          <figure class="project-media">
+            <a class="project-photo" href="../assets/projects/snapshotproject2.webp" aria-label="Enlarge Hour of Code photo">
+              <img src="../assets/projects/snapshotproject2.webp" width="1600" height="900" decoding="async" alt="Hour of Code class photo with students holding certificates">
+            </a>
+          </figure>
+          <p>We introduced students to the basics of coding through interactive activities, helping them develop problem-solving skills and discover the world of programming.</p>
         </article>
         <article class="scrapbook-card">
-          <h2>Project 3 (Robotics)</h2>
-          <div class="project-image">Image placeholder</div>
-          <p>[Add a short description of the robotics project.]</p>
+          <h2>Project 3 &mdash; Robotics</h2>
+          <figure class="project-media">
+            <a class="project-photo" href="../assets/projects/snapshotproject3.webp" aria-label="Enlarge Robotics photo">
+              <img src="../assets/projects/snapshotproject3.webp" width="848" height="478" decoding="async" alt="Robotics team photo with the line-following robot in front">
+            </a>
+          </figure>
+          <p>We built and programmed a robot capable of following a line autonomously, gaining practical experience with robotics, sensors, and programming.</p>
         </article>
       </div>
+      <dialog class="project-preview" aria-labelledby="project-preview-title">
+        <header class="project-preview-header">
+          <h2 id="project-preview-title"></h2>
+          <form method="dialog"><button class="return-button" type="submit" autofocus>Close</button></form>
+        </header>
+        <img alt="">
+        <p class="project-preview-caption" hidden></p>
+      </dialog>
     </main>
     <!-- site-footer -->
     <script type="module" src="../src/main.js"></script>
+    <script type="module" src="./preview.js"></script>
   </body>
 </html>

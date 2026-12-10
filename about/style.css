@@ -1,0 +1,13 @@
+.about-prose {
+  display: grid;
+  gap: 1.15em;
+  max-inline-size: 62ch;
+  margin-inline: auto;
+  color: var(--muted);
+  font-size: clamp(1rem, 1.4vw, 1.125rem);
+  line-height: 1.75;
+}
+
+.about-prose p {
+  margin: 0;
+}

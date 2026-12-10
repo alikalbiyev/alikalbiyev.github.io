@@ -456,6 +456,26 @@ h1 {
   line-height: 1.35;
 }
 
+.exploration-controls .exploration-hint {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 100%;
+  padding: 0.5rem clamp(0.8rem, 2.4vw, 1.3rem);
+  color: #67492e;
+  font-size: clamp(1rem, 0.82rem + 0.65vw, 1.3rem);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  pointer-events: none;
+}
+
+.exploration-hint:empty {
+  opacity: 0;
+}
+
 .exit-exploration {
   flex: none;
   color: inherit;
@@ -614,6 +634,10 @@ h1 {
 
   .exploration-controls p {
     font-size: 0.72rem;
+  }
+
+  .exploration-controls .exploration-hint {
+    bottom: calc(100% + 0.4rem);
   }
 
   .exit-exploration {

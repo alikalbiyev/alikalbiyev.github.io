@@ -60,7 +60,7 @@ export const landmarks = [
   site('about', 'library', 'About Me', 305, 3.57, [33, -133], [0.76, 0.58, 0.91]),
   site('projects', 'workshop', 'Projects', 32, 3.09, [52, 62], [0.83, 0.59, 0.87], -0.12),
   // Keep the established trail endpoints. The new structure has its own envelope in pavilion-site.js.
-  site('personal-info', 'pavilion', 'Personal Info', 219, 3.34, [-35, -82], [0.69, 0.55, 0.93], -0.115),
+  site('personal-info', 'pavilion', 'Personal Interests', 219, 3.34, [-35, -82], [0.69, 0.55, 0.93], -0.115),
   site('contact', 'postbox', 'Contact', 121, 3.47, [-35, 34], [0.51, 0.43, 0.68], -0.094),
 ];
 

@@ -4,7 +4,7 @@ export const pages = [
   { directory: '', label: 'Home' },
   { directory: 'about', label: 'About Me' },
   { directory: 'projects', label: 'Projects' },
-  { directory: 'personal-info', label: 'Personal Info' },
+  { directory: 'personal-info', label: 'Personal Interests' },
   { directory: 'contact', label: 'Contact' },
 ];
 
