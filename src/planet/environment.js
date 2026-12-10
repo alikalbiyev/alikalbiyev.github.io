@@ -1,7 +1,7 @@
 import { Group, Vector3 } from 'three';
 import { buildLandmark } from './buildings.js';
 import { libraryEnvelope } from './library.js';
-import { workshopBlockers, workshopDeckHeight } from './workshop-site.js';
+import { workshopBlockers } from './workshop-site.js';
 import {
   bridgeDeckHeight, bridges, direction, isNearPath, isWater, landmarks, offsetDirection,
   paths, plaza, pond, river, tangentFrame, villageLoop, villageSpokes,
@@ -32,7 +32,7 @@ function makeRandom() {
   };
 }
 
-function addWaterAndPaths(sheets) {
+function addWater(sheets) {
   const waterLift = 0.023;
   sheets.disk(pond.up, pond.radius * planetRadius, pond.radius * planetRadius, [
     { scale: 0, color: '#478991', lift: waterLift },
@@ -49,20 +49,6 @@ function addWaterAndPaths(sheets) {
     ].map(([edge, color]) => ({ offset: edge * width, color, lift: waterLift }));
   }, point => point.dot(pond.up) > Math.cos(pond.radius * 0.74));
 
-  for (const path of paths) {
-    const main = villagePaths.has(path);
-    const loop = loopPaths.has(path);
-    const palette = loop
-      ? [[-1, '#93965b'], [-0.76, '#b18c58'], [0.2, '#c6a06b'], [0.82, '#b39461'], [1, '#99945d']]
-      : [[-1, '#9c9d63'], [-0.76, '#bd995f'], [0.2, '#d3b17b'], [0.82, '#bb9763'], [1, '#a59f66']];
-    sheets.ribbon(path, (index) => {
-      const width = (main ? 0.09 : loop ? 0.054 : 0.071)
-        + 0.006 * Math.sin(index * 0.64) + 0.004 * Math.cos(index * 1.21);
-      const lift = main ? 0.018 : loop ? 0.016 : 0.014;
-      return palette.map(([edge, color]) => ({ offset: edge * width, color, lift }));
-    }, point => isWater(point, 0.006) || workshopDeckHeight(point, terrainRadiusAt(point)) > 0.011);
-  }
-
   for (let index = 11; index < river.length - 9; index += 8) {
     const stretch = river.slice(index, index + 3).map(point => point.up);
     if (stretch.some(bridgeDeckHeight)) continue;
@@ -73,11 +59,28 @@ function addWaterAndPaths(sheets) {
   }
 }
 
+function addPaths(sheets) {
+  // Keep the broad avenues above narrower trails at their shared junctions.
+  const connectingPaths = paths.filter(path => !villagePaths.has(path) && !loopPaths.has(path));
+  for (const path of [...connectingPaths, ...villageLoop, ...villageSpokes]) {
+    const main = villagePaths.has(path);
+    const loop = loopPaths.has(path);
+    const palette = loop
+      ? [[-1, '#93965b'], [-0.76, '#b18c58'], [0.2, '#c6a06b'], [0.82, '#b39461'], [1, '#99945d']]
+      : [[-1, '#9c9d63'], [-0.76, '#bd995f'], [0.2, '#d3b17b'], [0.82, '#bb9763'], [1, '#a59f66']];
+    sheets.ribbon(path, (index) => {
+      const width = (main ? 0.09 : loop ? 0.054 : 0.071)
+        + 0.006 * Math.sin(index * 0.64) + 0.004 * Math.cos(index * 1.21);
+      return palette.map(([edge, color]) => ({ offset: edge * width, color, lift: 0 }));
+    });
+  }
+}
+
 function addPlaza(sheets, stampAt) {
   sheets.disk(plaza.up, plaza.width, plaza.depth, [
     [0, '#dec096'], [0.25, '#d9bb8c'], [0.5, '#dcbc8c'], [0.73, '#d6b586'],
     [0.85, '#c5a67a'], [0.92, '#c9ad82'], [1, '#ada06d'],
-  ].map(([scale, color]) => ({ scale, color, lift: 0.012 })), 44, 0.075);
+  ].map(([scale, color]) => ({ scale, color, lift: 0 })), 44, 0.075);
 
   // A few embedded stones mark the edge of the clearing between the paths.
   for (const angle of [5, 20, 153, 166, 181, 265]) {
@@ -115,10 +118,11 @@ function addBridge(batch, bridge, radiusAt) {
   }
 }
 
-export function createEnvironment() {
+export function createEnvironment(terrain) {
   const radiusAt = terrainRadiusAt;
   const batch = createPaperBatch();
   const sheets = createSheets(radiusAt);
+  const roads = createSheets(() => 1);
   const shadows = createSheets(radiusAt, true);
   const random = makeRandom();
   const pick = (colors) => colors[Math.floor(random() * colors.length)];
@@ -141,8 +145,9 @@ export function createEnvironment() {
     ], 14);
   };
 
-  addPlaza(sheets, stampAt);
-  addWaterAndPaths(sheets);
+  addPlaza(roads, stampAt);
+  addPaths(roads);
+  addWater(sheets);
   const signpost = createSignpost(batch, radiusAt);
   for (const bridge of bridges) addBridge(batch, bridge, radiusAt);
   for (const landmark of landmarks) {
@@ -210,7 +215,9 @@ export function createEnvironment() {
   const group = new Group();
   group.name = 'Miniature papercraft landscape';
   const props = batch.build();
-  group.add(sheets.build(), props.group, shadows.build(), signpost);
+  const roadMesh = roads.build(terrain);
+  roadMesh.name = 'Roads and plaza';
+  group.add(sheets.build(), roadMesh, props.group, shadows.build(), signpost);
   // Keep the planting seed and spacing from the existing scene.
   const collision = blockers.flatMap(block => {
     if (block.design === 'workshop') return workshopBlockers(block);

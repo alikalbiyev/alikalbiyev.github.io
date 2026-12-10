@@ -1,4 +1,5 @@
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh, MeshLambertMaterial, Vector3 } from 'three';
+import { conformToTerrain } from './ground-projection.js';
 import { offsetDirection, tangentFrame } from './landscape.js';
 import { brushTexture, paintWash } from './pigment.js';
 import { planetRadius } from './terrain.js';
@@ -66,17 +67,26 @@ export function createSheets(radiusAt, transparent = false) {
     })));
   }
 
-  function build() {
-    const geometry = new BufferGeometry();
+  function build(terrain) {
+    let geometry = new BufferGeometry();
     geometry.setIndex(indices);
     geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
     geometry.setAttribute('color', new Float32BufferAttribute(colors, transparent ? 4 : 3));
     if (!transparent) geometry.setAttribute('uv', new Float32BufferAttribute(coordinates, 2));
+    if (terrain) {
+      const footprint = geometry;
+      geometry = conformToTerrain(footprint, terrain);
+      footprint.dispose();
+    }
     geometry.computeVertexNormals();
-    return new Mesh(geometry, new MeshLambertMaterial({
-      vertexColors: true, side: DoubleSide, flatShading: true, transparent, depthWrite: !transparent,
+    const mesh = new Mesh(geometry, new MeshLambertMaterial({
+      vertexColors: true, side: DoubleSide, flatShading: true, transparent, depthWrite: !transparent && !terrain,
+      polygonOffset: Boolean(terrain), polygonOffsetFactor: terrain ? -1 : 0, polygonOffsetUnits: terrain ? -8 : 0,
       map: transparent ? null : brushTexture(),
     }));
+    // Draw the paint over the ground after opaque scenery has written its depth.
+    if (terrain) mesh.renderOrder = 1;
+    return mesh;
   }
 
   return { ribbon, disk, build };

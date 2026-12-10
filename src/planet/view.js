@@ -41,7 +41,7 @@ export function mountPlanet(stage) {
   planet.position.y = -0.1;
   planet.quaternion.copy(villageRotation);
   const character = createSurfaceCharacter(planet);
-  const environment = createEnvironment();
+  const environment = createEnvironment(planet.geometry);
   const contactShadow = createContactShadow();
   planet.add(character, environment.group, contactShadow);
   scene.add(planet);
