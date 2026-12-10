@@ -126,7 +126,7 @@ h1 {
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  padding: clamp(1.75rem, 4vw, 4.25rem) 0 clamp(1.75rem, 4vw, 4.25rem) clamp(1.6rem, 3.8vw, 4.3rem);
+  padding: .85rem 0 .85rem clamp(1.6rem, 3.8vw, 4.3rem);
 }
 
 .intro h1 {
@@ -135,43 +135,89 @@ h1 {
 
 .intro p {
   max-width: 29ch;
-  margin: 0.95rem 0 1.65rem;
+  margin: 0.7rem 0 1.2rem;
   color: #344f4b;
 }
 
-.profile-photo {
+.profile-carousel {
+  --photo-width: clamp(9rem, min(25vw, calc((100svh - 27rem) * 0.67)), 24rem);
+  --photo-peeks: 2.25rem;
   position: relative;
-  width: 4.9rem;
-  aspect-ratio: 1;
-  overflow: hidden;
-  margin: 0 0 1.65rem 0.2rem;
-  border: 4px solid #fff4d9;
-  outline: 1px solid #8f997e;
-  background: #d7e6e3 var(--grain);
-  box-shadow: 2px 3px 0 #48605030;
-  transform: rotate(-4deg);
+  width: min(100%, calc(var(--photo-width) + var(--photo-peeks)));
+  padding-block: .5rem;
+  overflow: clip;
+  margin-bottom: 1rem;
 }
 
-.profile-photo::before, .profile-photo::after {
-  position: absolute;
-  inset-inline: 0;
-  margin-inline: auto;
-  background: #819c99;
+.profile-carousel::before {
+  display: block;
+  width: calc(100% - var(--photo-peeks) - 8px);
+  aspect-ratio: 1170 / 1743;
   content: '';
 }
 
-.profile-photo::before {
-  top: 17%;
-  width: 32%;
-  aspect-ratio: 1;
-  border-radius: 50%;
+.profile-photo {
+  --slide: 0%;
+  --photo-scale: 1;
+  position: absolute;
+  inset: 50% auto auto 50%;
+  z-index: 1;
+  width: calc(100% - var(--photo-peeks));
+  padding: 0;
+  border: 4px solid #fff4d9;
+  outline: 1px solid #8f997e;
+  background: #f3e7cd var(--grain);
+  box-shadow: 2px 3px 0 #48605030;
+  cursor: pointer;
+  transform: translate(-50%, -50%) translateX(var(--slide)) scale(var(--photo-scale));
+  transition: transform 230ms ease;
 }
 
-.profile-photo::after {
-  bottom: -8%;
-  width: 72%;
-  height: 52%;
-  border-radius: 48% 48% 0 0;
+.profile-photo:focus-visible {
+  outline-offset: -2px;
+}
+
+.profile-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+.profile-photo[data-position="current"] {
+  z-index: 2;
+}
+
+.profile-photo[data-position="previous"] {
+  --slide: -88%;
+  --photo-scale: 0.86;
+}
+
+.profile-photo[data-position="next"] {
+  --slide: 88%;
+  --photo-scale: 0.86;
+}
+
+.profile-photo[data-wrap] {
+  --wrap-direction: 1;
+  animation: wrap-profile-photo 230ms ease both;
+  transition: none;
+}
+
+.profile-photo[data-wrap="previous"] {
+  --wrap-direction: -1;
+}
+
+@keyframes wrap-profile-photo {
+  0% { transform: translate(-50%, -50%) translateX(calc(-88% * var(--wrap-direction))) scale(0.86); }
+  45% { transform: translate(-50%, -50%) translateX(calc(-126% * var(--wrap-direction))) scale(0.86); opacity: 0; }
+  46% { transform: translate(-50%, -50%) translateX(calc(126% * var(--wrap-direction))) scale(0.86); opacity: 0; }
+  100% { transform: translate(-50%, -50%) translateX(calc(88% * var(--wrap-direction))) scale(0.86); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-photo { transition: none; }
+  .profile-photo[data-wrap] { animation: none; }
 }
 
 .site-header a, .explore-button, .return-button, .building-enter {
@@ -530,9 +576,9 @@ h1 {
 
   .intro {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 0.32rem 0.9rem;
-    align-items: center;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.32rem;
+    justify-items: start;
     padding: 1.3rem 1.15rem 0.2rem;
   }
 
@@ -540,10 +586,9 @@ h1 {
     font-size: clamp(2.32rem, 9vw, 3.8rem);
   }
 
-  .intro .profile-photo {
-    grid-row: span 2;
-    width: clamp(3.25rem, 15vw, 4.8rem);
-    margin: 0.15rem;
+  .profile-carousel {
+    width: 100%;
+    margin-bottom: 0.55rem;
   }
 
   .intro p {
@@ -552,8 +597,6 @@ h1 {
   }
 
   .intro .explore-button {
-    grid-column: 1 / -1;
-    justify-self: start;
     margin-top: 0.65rem;
   }
 
@@ -564,8 +607,14 @@ h1 {
 
 @media (min-width: 34rem) and (max-width: 60rem) and (max-height: 30rem) and (pointer: coarse) {
   .intro {
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     padding-block: 0.25rem;
+  }
+
+  .profile-carousel {
+    --photo-width: min(43svh, 13rem);
+    width: calc(var(--photo-width) + var(--photo-peeks));
+    grid-column: 1 / -1;
   }
 
   .intro h1 {
@@ -573,7 +622,7 @@ h1 {
   }
 
   .intro .explore-button {
-    grid-area: 1 / 3 / span 2;
+    grid-area: 2 / 2 / span 2;
     margin-top: 0;
   }
 

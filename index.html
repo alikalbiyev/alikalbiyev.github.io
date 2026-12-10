@@ -3,15 +3,25 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Your Name | Portfolio</title>
+    <title>Ali Kalbiyev | Portfolio</title>
   </head>
   <body class="world-page">
     <!-- site-header -->
     <main class="home">
       <section class="intro" aria-labelledby="profile-name">
-        <div class="profile-photo" role="img" aria-label="Profile photo placeholder"></div>
-        <h1 id="profile-name">Your Name</h1>
-        <p>A short introduction about you and your studies goes here.</p>
+        <div class="profile-carousel" role="group" aria-label="Profile photos">
+          <button class="profile-photo" type="button" data-position="current" aria-label="Photo 1 of 3. Show next photo">
+            <img src="./src/assets/profile/phone.webp" width="644" height="960" alt="Ali Kalbiyev talking on a landline phone">
+          </button>
+          <button class="profile-photo" type="button" data-position="next" aria-label="Show photo 2 of 3">
+            <img src="./src/assets/profile/piano.webp" width="720" height="960" alt="Ali Kalbiyev standing beside a piano">
+          </button>
+          <button class="profile-photo" type="button" data-position="previous" aria-label="Show photo 3 of 3">
+            <img src="./src/assets/profile/sofa.webp" width="644" height="960" alt="Ali Kalbiyev seated on a patterned sofa">
+          </button>
+        </div>
+        <h1 id="profile-name">Ali Kalbiyev</h1>
+        <p>Information Technology Student at ADA University | Technology Enthusiast</p>
         <button class="explore-button" type="button" aria-controls="planet-world" aria-expanded="false" disabled>Start Exploring <span aria-hidden="true">→</span></button>
       </section>
       <div class="planet-space" id="planet-world">

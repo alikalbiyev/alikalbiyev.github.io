@@ -1,4 +1,5 @@
 import { revealPage, waitForPageStyles } from './page-loading.js';
+import { setupProfileCarousel } from './profile-carousel.js';
 import { setupWorldReturn } from './world-state.js';
 
 async function initialize() {
@@ -11,6 +12,9 @@ async function initialize() {
     revealPage(arrivedFromWorld);
     return;
   }
+
+  const carousel = document.querySelector('.profile-carousel');
+  if (carousel) setupProfileCarousel(carousel);
 
   try {
     const [{ mountPlanet }] = await Promise.all([import('./planet/view.js'), styles]);

@@ -10,7 +10,7 @@ export const pages = [
 
 const footer = `
     <footer class="site-footer site-width">
-      <span>Your Name</span>
+      <span>Ali Kalbiyev</span>
       <!-- Replace the GitHub home URL with the portfolio repository URL. -->
       <a class="repository-link" href="https://github.com/">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">

@@ -6,7 +6,8 @@ export function waitForPageStyles() {
   const grain = new Image();
   grain.src = grainUrl;
   const headings = Array.from(document.querySelectorAll('h1, h2'), heading => heading.textContent).join(' ');
-  return Promise.allSettled([document.fonts.load('600 1rem Fraunces', headings), grain.decode()]);
+  const photos = Array.from(document.querySelectorAll('.profile-carousel img'), photo => photo.decode());
+  return Promise.allSettled([document.fonts.load('600 1rem Fraunces', headings), grain.decode(), ...photos]);
 }
 
 export function coverPage() {
