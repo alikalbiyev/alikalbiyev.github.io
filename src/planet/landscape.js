@@ -61,7 +61,7 @@ export const landmarks = [
   site('projects', 'workshop', 'Projects', 32, 3.09, [52, 62], [0.83, 0.59, 0.87], -0.12),
   // Keep the established trail endpoints. The new structure has its own envelope in pavilion-site.js.
   site('personal-info', 'pavilion', 'Personal Info', 219, 3.34, [-35, -82], [0.69, 0.55, 0.93], -0.115),
-  site('contact', 'post office', 'Contact', 121, 3.47, [-35, 34], [0.51, 0.43, 0.68], -0.094),
+  site('contact', 'postbox', 'Contact', 121, 3.47, [-35, 34], [0.51, 0.43, 0.68], -0.094),
 ];
 
 export const pond = { up: direction(31, 57), radius: 0.112 };
@@ -101,7 +101,7 @@ export function bridgeDeckHeight(up) {
   return 0;
 }
 
-const [library, workshop, pavilion, postOffice] = landmarks;
+const [library, workshop, pavilion, postbox] = landmarks;
 const [upper, lower] = bridges;
 
 function bridgeEnds(bridge, from) {
@@ -126,17 +126,17 @@ export const villageApproaches = [
   [trail(workshop.trailhead, plazaPoint(36, 0.65), [49, -10], [52, 15], [50, 38], workshop.approach)],
   [trail(pavilion.trailhead, plazaPoint(221, 0.62), [8, -56], [-10, -66], [-23, -72], pavilion.approach)],
   [
-    trail(postOffice.trailhead, plazaPoint(119, 0.66), upperFork, [1, -30], [-15, -41], [-29, -32], [-34, -18],
+    trail(postbox.trailhead, plazaPoint(119, 0.66), upperFork, [1, -30], [-15, -41], [-29, -32], [-34, -18],
       offsetDirection(lowerWest, lower.across, -0.10), lowerWest),
-    trail(lowerEast, offsetDirection(lowerEast, lower.across, 0.10), [-45, 27], postOffice.approach),
+    trail(lowerEast, offsetDirection(lowerEast, lower.across, 0.10), [-45, 27], postbox.approach),
   ],
 ];
 export const villageSpokes = villageApproaches.flat();
 export const villageLoop = [
   trail(library.approach, [45, -138], [61, -164], [71, 140], [66, 109], [65, 81], [59, 56], workshop.approach),
   trail(workshop.approach, [45, 59], [39, 65], [34, 72], [23, 75], [11, 65], eastFork,
-    [-13, 54], [-31, 48], [-42, 43], postOffice.approach),
-  trail(postOffice.approach, [-47, 34], [-57, 13], [-67, -18], [-72, -58],
+    [-13, 54], [-31, 48], [-42, 43], postbox.approach),
+  trail(postbox.approach, [-47, 34], [-57, 13], [-67, -18], [-72, -58],
     [-59, -72], [-48, -74], [-40, -74], pavilion.approach),
   trail(pavilion.approach, [-20, -83], [-11, -112], [6, -131], [18, -132], library.approach),
 ];

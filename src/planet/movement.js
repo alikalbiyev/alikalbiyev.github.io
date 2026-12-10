@@ -4,6 +4,7 @@ import { createGait } from './gait.js';
 import { bridgeDeckHeight, landmarks } from './landscape.js';
 import { libraryEnvelope } from './library.js';
 import { pavilionApproach, pavilionEnvelope, pavilionSite } from './pavilion-site.js';
+import { postboxEnvelope, postboxSite } from './postbox-site.js';
 import { createTerrainSampler, planetRadius } from './terrain.js';
 import { createWalkRoute } from './walk-route.js';
 import { workshopDeckHeight, workshopEnvelope, workshopSite } from './workshop-site.js';
@@ -15,6 +16,7 @@ const arrivalTolerance = 0.0042;
 const library = landmarks.find(landmark => landmark.design === 'library');
 const rebuilt = [
   [library, libraryEnvelope], [workshopSite, workshopEnvelope], [pavilionSite, pavilionEnvelope, pavilionApproach],
+  [postboxSite, postboxEnvelope],
 ].map(([site, envelope, approach = site.approach]) => ({
   site, approach, reach: Math.cos((Math.hypot(envelope.width, envelope.depth) / 2
     + Math.SQRT2 * characterClearance) / planetRadius),

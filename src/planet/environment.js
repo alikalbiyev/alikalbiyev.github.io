@@ -8,6 +8,7 @@ import {
 } from './landscape.js';
 import { createPaperBatch } from './paper.js';
 import { pavilionBlockers } from './pavilion-site.js';
+import { postboxBlockers } from './postbox-site.js';
 import { createSignpost } from './signpost.js';
 import { createSheets } from './surfaces.js';
 import { planetRadius, terrainRadiusAt } from './terrain.js';
@@ -150,6 +151,7 @@ export function createEnvironment() {
     const size = landmark.design === 'library' ? libraryEnvelope : landmark;
     if (landmark.design === 'workshop') shadowAt(landmark.up, 0.82, 0.79);
     else if (landmark.design === 'pavilion') shadowAt(landmark.up, 0.91, 0.91);
+    else if (landmark.design === 'postbox') shadowAt(landmark.up, 0.33, 0.36);
     else shadowAt(landmark.up, size.width * 0.8, size.depth * 0.93);
   }
 
@@ -213,6 +215,7 @@ export function createEnvironment() {
   const collision = blockers.flatMap(block => {
     if (block.design === 'workshop') return workshopBlockers(block);
     if (block.design === 'pavilion') return pavilionBlockers();
+    if (block.design === 'postbox') return postboxBlockers();
     if (block.design !== 'library') return block;
     const { width, depth } = libraryEnvelope;
     return { ...block, width, depth, radius: Math.hypot(width, depth) / (2 * planetRadius) };

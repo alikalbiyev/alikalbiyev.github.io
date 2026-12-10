@@ -2,6 +2,7 @@ import { Color, Raycaster, Sphere, Vector2, Vector3 } from 'three';
 import { landmarks } from './landscape.js';
 import { libraryEnvelope } from './library.js';
 import { pavilionEnvelope } from './pavilion-site.js';
+import { postboxEnvelope } from './postbox-site.js';
 import { planetRadius, terrainRadiusAt } from './terrain.js';
 import { workshopEnvelope } from './workshop-site.js';
 
@@ -10,7 +11,7 @@ function owner(hit) {
   return hit.object.userData.landmarks?.get(hit.instanceId);
 }
 
-const envelopes = { library: libraryEnvelope, workshop: workshopEnvelope, pavilion: pavilionEnvelope };
+const envelopes = { library: libraryEnvelope, workshop: workshopEnvelope, pavilion: pavilionEnvelope, postbox: postboxEnvelope };
 
 function createLabel(layer, landmark, enter) {
   const note = document.createElement('div');
@@ -21,10 +22,11 @@ function createLabel(layer, landmark, enter) {
   const title = document.createElement('span');
   title.textContent = landmark.label;
   const button = document.createElement('button');
+  const isPostbox = landmark.design === 'postbox';
   button.className = 'building-enter';
   button.type = 'button';
-  button.textContent = 'Enter';
-  button.setAttribute('aria-label', `Enter ${landmark.name}`);
+  button.textContent = isPostbox ? 'Open' : 'Enter';
+  button.setAttribute('aria-label', isPostbox ? 'Open Contact' : `Enter ${landmark.name}`);
   button.hidden = true;
   button.addEventListener('click', () => enter(landmark.id));
   note.append(title, button);
@@ -63,12 +65,13 @@ export function createBuildingInteraction(stage, { planet, character, camera, en
 
   const buildings = new Map(landmarks.map((landmark) => {
     const ground = terrainRadiusAt(landmark.up);
-    const { width, depth, height, entrance } = envelopes[landmark.design] ?? landmark;
+    const { width, depth, height, entrance, focusHeight = height * 0.43, reachDistance = depth / 2 + 0.32 }
+      = envelopes[landmark.design] ?? landmark;
     const building = {
       ...landmark,
-      center: landmark.up.clone().multiplyScalar(ground + height * 0.43),
+      center: landmark.up.clone().multiplyScalar(ground + focusHeight),
       roof: landmark.up.clone().multiplyScalar(ground + height + 0.08),
-      reach: Math.cos((depth / 2 + 0.32) / planetRadius),
+      reach: Math.cos(reachDistance / planetRadius),
       bounds: Math.hypot(width * 0.64, depth * 0.65, height * 0.62),
       entrance,
       highlighted: false,
