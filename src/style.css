@@ -74,7 +74,8 @@ h1 {
 }
 
 .site-width {
-  width: min(77rem, calc(100% - clamp(1.25rem, 6vw, 4rem)));
+  --page-width: min(77rem, calc(100% - clamp(1.25rem, 6vw, 4rem)));
+  width: var(--page-width);
   margin-inline: auto;
 }
 
@@ -118,6 +119,50 @@ h1 {
   flex: 1;
   display: grid;
   grid-template-columns: minmax(18rem, 0.92fr) minmax(0, 1.88fr);
+}
+
+.world-logo {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 0.85rem;
+  inset-inline-end: clamp(1.1rem, 3vw, 2.5rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22em;
+  color: #f4ce77;
+  font: 600 clamp(1.65rem, 3.1vw, 3rem) / 1.12 Fraunces, Georgia, serif;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+  -webkit-text-stroke: 0.065em #67492e;
+  paint-order: stroke fill;
+  text-shadow: 0.035em 0.06em #88642c, 0.055em 0.095em #88642c;
+  transform: rotate(-4deg);
+  pointer-events: none;
+}
+
+.world-logo::before, .world-logo::after {
+  width: 0.29em;
+  aspect-ratio: 1;
+  background: #f4ce77;
+  clip-path: polygon(50% 0, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0 50%, 36% 36%);
+  content: '';
+}
+
+.world-logo::before {
+  align-self: flex-end;
+  margin-bottom: 0.18em;
+}
+
+.world-logo::after {
+  align-self: flex-start;
+  margin-top: 0.08em;
+  width: 0.24em;
+}
+
+@media (min-width: 64rem) {
+  .world-logo {
+    inset-block-start: -3.35rem;
+  }
 }
 
 .intro {
@@ -381,7 +426,7 @@ h1 {
   display: block;
 }
 
-.is-exploring .intro, .world-page:has(.is-exploring) .site-footer {
+.is-exploring .intro, .is-exploring .world-logo, .world-page:has(.is-exploring) .site-footer {
   display: none;
 }
 
@@ -526,6 +571,7 @@ h1 {
 
 .repository-link {
   gap: 0.35rem;
+  padding-inline-end: 0;
   color: var(--ink);
 }
 
@@ -536,6 +582,14 @@ h1 {
 .repository-link svg {
   width: 1.2rem;
   height: 1.2rem;
+}
+
+@media (width > 44rem) {
+  .site-footer {
+    width: 100%;
+    margin-inline-start: 0;
+    padding-inline: 0.75rem;
+  }
 }
 
 @media (max-width: 55rem) {
@@ -571,7 +625,15 @@ h1 {
 @media (max-width: 44rem), (max-width: 60rem) and (max-height: 30rem) and (pointer: coarse) {
   .home {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .world-logo {
+    position: relative;
+    inset: auto;
+    justify-self: end;
+    margin: 0.25rem 1.3rem 0;
+    font-size: clamp(1.4rem, 6vw, 2rem);
   }
 
   .intro {
