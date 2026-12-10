@@ -22,13 +22,13 @@ const rebuilt = [
     + Math.SQRT2 * characterClearance) / planetRadius),
 }));
 
-export function createPlanetMovement(planet, character, navigation) {
+export function createPlanetMovement(planet, character, navigation, { onFootfall, onMovementStop } = {}) {
   const groundRadius = createTerrainSampler(planet);
   const sampleRadius = direction => {
     const ground = groundRadius(direction);
     return ground + bridgeDeckHeight(direction) + workshopDeckHeight(direction, ground);
   };
-  const gait = createGait(character, sampleRadius);
+  const gait = createGait(character, sampleRadius, onFootfall);
 
   const initialPlanetRotation = planet.quaternion.clone();
   const initialPosition = character.position.clone();
@@ -78,7 +78,10 @@ export function createPlanetMovement(planet, character, navigation) {
     distanceAlong = 0;
     hasNextDestination = false;
     settling = !route;
-    if (!route) speed = 0;
+    if (!route) {
+      speed = 0;
+      onMovementStop?.();
+    }
   }
 
   function carryHeading(from, next) {
@@ -170,6 +173,7 @@ export function createPlanetMovement(planet, character, navigation) {
   }
 
   function pause() {
+    onMovementStop?.();
     hasNextDestination = false;
     route = null;
     distanceAlong = 0;

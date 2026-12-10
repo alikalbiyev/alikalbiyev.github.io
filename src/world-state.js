@@ -28,7 +28,7 @@ function latestWorld(root) {
 }
 
 export function saveWorld(root, snapshot) {
-  snapshot = { ...snapshot, layoutVersion };
+  snapshot = { ...snapshot, layoutVersion, historyKey: window.navigation?.currentEntry?.key };
   history.replaceState({ ...history.state, [worldStateKey]: snapshot }, '');
   try {
     sessionStorage.setItem(storageKey(root), JSON.stringify(snapshot));
@@ -87,12 +87,21 @@ export function setupWorldReturn(link) {
   window.addEventListener('pageshow', refreshLink);
 
   const arrivedFromWorld = history.state?.[arrivalStateKey] === true;
-  if (arrivedFromWorld && history.length > 1) {
-    link.addEventListener('click', (event) => {
-      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  link.addEventListener('click', (event) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (arrivedFromWorld && history.length > 1) {
       event.preventDefault();
       history.back();
-    });
-  }
+      return;
+    }
+
+    const historyKey = latestWorld(root)?.historyKey;
+    const navigation = window.navigation;
+    const entry = historyKey && navigation?.entries().find(item => item.key === historyKey);
+    if (entry && entry.index < navigation.currentEntry.index) {
+      event.preventDefault();
+      navigation.traverseTo(historyKey).committed.catch(() => location.assign(link.href));
+    }
+  });
   return enteringFromWorld;
 }

@@ -26,6 +26,13 @@
         <button class="explore-button" type="button" aria-controls="planet-world" aria-expanded="false" disabled>Start Exploring Ali's World <span aria-hidden="true">→</span></button>
       </section>
       <div class="planet-space" id="planet-world">
+        <button class="return-button sound-toggle" type="button" aria-label="Sound" aria-pressed="true" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 9v6h4l5 4V5L8 9H4z" />
+            <path class="sound-waves" d="M16 9a4 4 0 0 1 0 6m2.6-8.5a7.5 7.5 0 0 1 0 11" />
+            <path class="sound-muted" d="m16 10 4 4m0-4-4 4" />
+          </svg>
+        </button>
         <div class="exploration-controls" hidden>
           <p id="exploration-instructions">Click or tap to walk.</p>
           <p class="exploration-hint" role="status"></p>

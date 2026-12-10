@@ -1,13 +1,8 @@
-import grainUrl from './assets/paper-grain.png';
-
 const root = document.documentElement;
 
-export function waitForPageStyles() {
-  const grain = new Image();
-  grain.src = grainUrl;
+export function waitForPageStyles(photos = []) {
   const headings = Array.from(document.querySelectorAll('h1, h2'), heading => heading.textContent).join(' ');
-  const photos = Array.from(document.querySelectorAll('.profile-carousel img'), photo => photo.decode());
-  return Promise.allSettled([document.fonts.load('600 1rem Fraunces', headings), grain.decode(), ...photos]);
+  return Promise.allSettled([document.fonts.load('600 1rem Fraunces', headings), ...Array.from(photos, photo => photo.decode())]);
 }
 
 export function coverPage() {

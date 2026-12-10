@@ -2,6 +2,7 @@ import {
   Box3, CircleGeometry, DirectionalLight, Float32BufferAttribute, HemisphereLight, Mesh, MeshBasicMaterial,
   OrthographicCamera, Scene, Sphere, Vector3, WebGLRenderer,
 } from 'three';
+import { createWorldAudio } from './audio.js';
 import { createBuildingInteraction } from './building-interaction.js';
 import { characterScale, createSurfaceCharacter } from './character.js';
 import { createPaperClouds } from './clouds.js';
@@ -116,10 +117,16 @@ export function mountPlanet(stage) {
   }
 
   const navigation = createNavigation(planet.geometry, environment.blockers, { decorativeCollisions: false });
-  const movement = createPlanetMovement(planet, character, navigation);
+  const home = stage.closest('.home');
+  const soundToggle = home.querySelector('.sound-toggle');
+  document.querySelector('.site-header').append(soundToggle);
+  const audio = createWorldAudio(soundToggle);
+  const movement = createPlanetMovement(planet, character, navigation, {
+    onFootfall: audio.footfall, onMovementStop: audio.stopFootsteps,
+  });
   const tracking = createGlobeTracking(planet, character);
-  const restored = bindExploration(stage.closest('.home'), {
-    canvas, camera, planet, character, buildings, movement, tracking, walkSurfaces: environment.walkSurfaces,
+  const restored = bindExploration(home, {
+    canvas, camera, planet, character, buildings, movement, tracking, audio, walkSurfaces: environment.walkSurfaces,
     render, resize, setCameraMode,
   });
   new ResizeObserver(resize).observe(canvas);

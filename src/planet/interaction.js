@@ -1,9 +1,10 @@
 import { Raycaster, Vector2 } from 'three';
+import { prefetchPage } from '../navigation-prefetch.js';
 import { coverPage, revealPage } from '../page-loading.js';
 import { buildingPage, forgetWorld, readWorld, saveWorld } from '../world-state.js';
 import { createEntranceTransition } from './entrance-transition.js';
 
-export function bindExploration(home, { canvas, camera, planet, character, buildings, movement, tracking, walkSurfaces, render, resize, setCameraMode }) {
+export function bindExploration(home, { canvas, camera, planet, character, buildings, movement, tracking, audio, walkSurfaces, render, resize, setCameraMode }) {
   const start = home.querySelector('.explore-button');
   const exit = home.querySelector('.exit-exploration');
   const controls = home.querySelector('.exploration-controls');
@@ -55,6 +56,7 @@ export function bindExploration(home, { canvas, camera, planet, character, build
     previousTime = time;
     const moving = movement.update(delta);
     const following = tracking.update(delta);
+    audio.updatePosition(character.position);
     render();
     frame = moving || following ? requestAnimationFrame(advance) : 0;
   }
@@ -72,7 +74,7 @@ export function bindExploration(home, { canvas, camera, planet, character, build
     return Math.abs(pointer.x) <= 1 && Math.abs(pointer.y) <= 1;
   }
 
-  function setExploring(active) {
+  function setExploring(active, withClick = false) {
     exploring = active;
     home.classList.toggle('is-exploring', active);
     controls.hidden = !active;
@@ -81,6 +83,7 @@ export function bindExploration(home, { canvas, camera, planet, character, build
     else canvas.removeAttribute('aria-describedby');
     buildings.setActive(active);
     setCameraMode(active);
+    audio.setExploring(active, withClick);
   }
 
   function cancelWalk() {
@@ -111,6 +114,7 @@ export function bindExploration(home, { canvas, camera, planet, character, build
     camera.quaternion.fromArray(snapshot.camera.orientation);
     camera.zoom = snapshot.camera.zoom;
     tracking.sync();
+    audio.updatePosition(character.position, true);
     requestFrame();
     return true;
   }
@@ -118,17 +122,23 @@ export function bindExploration(home, { canvas, camera, planet, character, build
   buildings.setEntryHandler((id, target) => {
     if (!exploring || entering) return;
     entering = true;
+    const destination = buildingPage(root, id);
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reducedMotion) prefetchPage(destination);
     hideHint();
     cancelWalk();
     movement.pause();
+    audio.enterBuilding(reducedMotion);
     record();
     buildings.setActive(false);
     render();
-    transition.start(target, buildingPage(root, id));
+    transition.start(target, destination);
   });
 
   start.addEventListener('click', () => {
     setExploring(true);
+    audio.updatePosition(character.position, true);
+    audio.start();
     showTutorial();
     tracking.sync();
     resize();
@@ -142,7 +152,7 @@ export function bindExploration(home, { canvas, camera, planet, character, build
     cancelWalk();
     movement.reset();
     forgetWorld(root);
-    setExploring(false);
+    setExploring(false, true);
     resize();
     start.focus();
   });
@@ -159,6 +169,7 @@ export function bindExploration(home, { canvas, camera, planet, character, build
   // Browsers dispatch a click for either a mouse click or a touch tap.
   canvas.addEventListener('click', (event) => {
     if (!exploring || entering || event.button !== 0 || !readPointer(event)) return;
+    audio.gesture();
 
     const building = buildings.pick(pointer);
     if (building) {
@@ -175,6 +186,11 @@ export function bindExploration(home, { canvas, camera, planet, character, build
 
     // Capture the local destination using the same globe transform that produced this frame.
     if (movement.walkTo(planet.worldToLocal(hit.point).normalize())) requestFrame();
+  });
+
+  document.querySelector('.site-header nav').addEventListener('click', (event) => {
+    if (!exploring || entering || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (event.target.closest('a[href]:not([aria-current])')) audio.navigate();
   });
 
   start.disabled = false;

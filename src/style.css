@@ -23,7 +23,7 @@
   --ink: #253b32;
   --muted: #465649;
   --focus: #345c59;
-  --grain: url('./assets/paper-grain.png');
+  --grain: url('./assets/paper-grain.png?inline');
   --cut-paper: polygon(1% 5%, 13% 2%, 24% 5%, 36% 1%, 49% 3%, 58% 0%, 71% 4%, 85% 2%, 98% 3%, 100% 21%, 98% 43%, 100% 65%, 98% 95%, 86% 97%, 73% 94%, 59% 99%, 48% 97%, 34% 100%, 21% 96%, 10% 99%, 1% 94%, 2% 72%, 0% 52%, 2% 28%);
   color: var(--ink);
   background: var(--kraft);
@@ -419,6 +419,32 @@ h1 {
   pointer-events: auto;
 }
 
+.sound-toggle[hidden] {
+  display: none;
+}
+
+.site-header .sound-toggle {
+  position: absolute;
+  top: 0;
+  right: calc((100% - 100vw) / 2 + max(0.65rem, env(safe-area-inset-right)));
+  justify-content: center;
+  width: 2.75rem;
+  padding: 0;
+  color: var(--ink);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.sound-toggle svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.sound-toggle[aria-pressed="true"] .sound-muted,
+.sound-toggle[aria-pressed="false"] .sound-waves {
+  display: none;
+}
+
 .home.is-exploring {
   position: fixed;
   z-index: 0;
@@ -626,6 +652,10 @@ h1 {
   .site-header a {
     padding-inline: 0.56rem;
     font-size: 0.82rem;
+  }
+
+  .site-header .sound-toggle {
+    top: 100%;
   }
 
   .scrapbook-grid {

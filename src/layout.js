@@ -1,4 +1,5 @@
-import { dirname, relative, sep } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { dirname, relative, resolve, sep } from 'node:path';
 
 export const pages = [
   { directory: '', label: 'Home' },
@@ -54,14 +55,24 @@ const loadingHead = `
     </script>`;
 
 export function portfolioLayout(root) {
+  let productionBuild;
   return {
     name: 'portfolio-layout',
+    configResolved(config) {
+      productionBuild = config.command === 'build';
+    },
     transformIndexHtml: {
       order: 'pre',
       handler(html, { filename }) {
         const pageDirectory = dirname(filename);
         const currentDirectory = relative(root, pageDirectory).replaceAll(sep, '/');
         const pathToRoot = relative(pageDirectory, root).replaceAll(sep, '/') || '.';
+        if (productionBuild) {
+          html = html.replace('<link rel="stylesheet" href="./style.css">', () => {
+            const styles = readFileSync(resolve(pageDirectory, 'style.css'), 'utf8');
+            return `<style>${styles}</style>`;
+          });
+        }
         const links = pages.map(({ directory, label }) => {
           const href = directory ? `${pathToRoot}/${directory}/` : `${pathToRoot}/`;
           const current = directory === currentDirectory ? ' aria-current="page"' : '';
@@ -78,11 +89,25 @@ ${links.join('\n')}
 
         return html.replace('</head>', `${loadingHead}
     <link rel="preload" as="font" href="${pathToRoot}/src/assets/fraunces-latin.woff2" type="font/woff2" crossorigin>
-    <link rel="preload" as="image" href="${pathToRoot}/src/assets/paper-grain.png">
     <link rel="stylesheet" href="${pathToRoot}/src/style.css">
   </head>`)
           .replace('<!-- site-header -->', header.trimStart())
           .replace('<!-- site-footer -->', `${footer.trimStart()}\n    ${loadingOverlay}`);
+      },
+    },
+  };
+}
+
+export function preloadWorld(root) {
+  return {
+    name: 'preload-world',
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, { filename, bundle }) {
+        if (!bundle || relative(root, dirname(filename))) return;
+        const world = Object.values(bundle).find(chunk => chunk.type === 'chunk'
+          && chunk.isDynamicEntry && chunk.name === 'view');
+        if (world) return [{ tag: 'link', attrs: { rel: 'modulepreload', href: `./${world.fileName}`, crossorigin: true } }];
       },
     },
   };

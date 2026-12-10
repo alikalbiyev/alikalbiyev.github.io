@@ -19,7 +19,7 @@ function smoothMinimum(a, b) {
   return Math.min(a, b) - overlap * overlap * range / 4;
 }
 
-export function createGait(character, sampleRadius) {
+export function createGait(character, sampleRadius, onFootfall) {
   const pelvis = character.getObjectByName('pelvis');
   const head = character.getObjectByName('head');
   const feet = ['left', 'right'].map((side) => {
@@ -107,6 +107,7 @@ export function createGait(character, sampleRadius) {
     if (fraction === 1) {
       foot.lift = 0;
       foot.pitch = 0;
+      if (stride.walking) onFootfall?.(foot.direction);
       nextFoot = 1 - stride.index;
       stride = null;
     }
