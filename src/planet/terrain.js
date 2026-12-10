@@ -1,9 +1,10 @@
 import {
-  Color, DataTexture, Float32BufferAttribute, IcosahedronGeometry, LinearFilter, MathUtils, Mesh,
-  MeshLambertMaterial, Raycaster, Vector3,
+  Color, DataTexture, Float32BufferAttribute, IcosahedronGeometry, LinearFilter, MathUtils, Matrix4, Mesh,
+  MeshLambertMaterial, Ray, Raycaster, Vector3,
 } from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { brushTexture, paintWash } from './pigment.js';
+import { getTerrainIndex } from './terrain-index.js';
 
 export const planetRadius = 2.106;
 
@@ -60,14 +61,34 @@ export function terrainRadiusAt(direction) {
 }
 
 export function createTerrainSampler(planet) {
+  const terrainIndex = getTerrainIndex(planet.geometry);
   const raycaster = new Raycaster();
   const { origin, direction: rayDirection } = raycaster.ray;
+  const inverseWorld = new Matrix4();
+  const localRay = new Ray();
+  const intersection = new Vector3();
+  const closest = new Vector3();
   const hits = [];
 
   return (direction) => {
     planet.localToWorld(origin.copy(direction).multiplyScalar(planetRadius + 0.3));
-    planet.getWorldPosition(rayDirection).sub(origin).normalize();
+    rayDirection.setFromMatrixPosition(planet.matrixWorld).sub(origin).normalize();
+    inverseWorld.copy(planet.matrixWorld).invert();
+    localRay.copy(raycaster.ray).applyMatrix4(inverseWorld);
 
+    let closestDistance = Infinity;
+    for (const { a, b, c } of terrainIndex.facesAt(direction)) {
+      if (!localRay.intersectTriangle(a, b, c, true, intersection)) continue;
+      intersection.applyMatrix4(planet.matrixWorld);
+      const distance = origin.distanceTo(intersection);
+      if (distance < closestDistance) {
+        closestDistance = distance;
+        closest.copy(intersection);
+      }
+    }
+    if (closestDistance < Infinity) return closest.applyMatrix4(inverseWorld).length();
+
+    // Retain the full-mesh query when the indexed cell produces no intersection.
     hits.length = 0;
     raycaster.intersectObject(planet, false, hits);
     const [surface] = hits;

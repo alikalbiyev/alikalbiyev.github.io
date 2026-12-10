@@ -4,13 +4,12 @@ import { coverPage, revealPage } from '../page-loading.js';
 import { buildingPage, forgetWorld, readWorld, saveWorld } from '../world-state.js';
 import { createEntranceTransition } from './entrance-transition.js';
 
-export function bindExploration(home, { canvas, camera, planet, character, buildings, movement, tracking, audio, walkSurfaces, render, resize, setCameraMode }) {
+export function bindExploration(home, { canvas, camera, planet, character, buildings, movement, tracking, audio, walkSurfaces, pickTerrain, render, resize, setCameraMode }) {
   const start = home.querySelector('.explore-button');
   const exit = home.querySelector('.exit-exploration');
   const controls = home.querySelector('.exploration-controls');
   const hint = controls.querySelector('.exploration-hint');
   const raycaster = new Raycaster();
-  const surfaces = [planet, ...walkSurfaces];
   const pointer = new Vector2();
   const root = new URL('.', location.href);
   const tutorialKey = `portfolio-exploration-tutorial:${root.pathname}`;
@@ -18,6 +17,8 @@ export function bindExploration(home, { canvas, camera, planet, character, build
   let exploring = false;
   let entering = false;
   let frame = 0;
+  let hoverFrame = 0;
+  let pendingHover;
   let previousTime = 0;
   let tutorialShown = false;
   let hintAnimation;
@@ -52,6 +53,7 @@ export function bindExploration(home, { canvas, camera, planet, character, build
   }
 
   function advance(time) {
+    applyHover();
     const delta = Math.min(0.1, Math.max(0, (time - previousTime) / 1000));
     previousTime = time;
     const moving = movement.update(delta);
@@ -63,6 +65,7 @@ export function bindExploration(home, { canvas, camera, planet, character, build
 
   function requestFrame() {
     if (frame) return;
+    cancelHoverFrame();
     previousTime = performance.now();
     frame = requestAnimationFrame(advance);
   }
@@ -72,6 +75,33 @@ export function bindExploration(home, { canvas, camera, planet, character, build
     if (!width || !height) return false;
     pointer.set(((event.clientX - left) / width) * 2 - 1, 1 - ((event.clientY - top) / height) * 2);
     return Math.abs(pointer.x) <= 1 && Math.abs(pointer.y) <= 1;
+  }
+
+  function applyHover() {
+    if (pendingHover === undefined) return false;
+    const event = pendingHover;
+    pendingHover = undefined;
+    return buildings.hover(event && readPointer(event) ? buildings.pick(pointer) : null);
+  }
+
+  function queueHover(event) {
+    pendingHover = event;
+    if (frame || hoverFrame) return;
+    hoverFrame = requestAnimationFrame(() => {
+      hoverFrame = 0;
+      if (applyHover()) render();
+    });
+  }
+
+  function cancelHoverFrame() {
+    if (!hoverFrame) return;
+    cancelAnimationFrame(hoverFrame);
+    hoverFrame = 0;
+  }
+
+  function clearHoverQueue() {
+    cancelHoverFrame();
+    pendingHover = undefined;
   }
 
   function setExploring(active, withClick = false) {
@@ -89,6 +119,7 @@ export function bindExploration(home, { canvas, camera, planet, character, build
   function cancelWalk() {
     cancelAnimationFrame(frame);
     frame = 0;
+    clearHoverQueue();
   }
 
   function record() {
@@ -159,16 +190,17 @@ export function bindExploration(home, { canvas, camera, planet, character, build
 
   canvas.addEventListener('pointermove', (event) => {
     if (!exploring || entering || event.pointerType === 'touch') return;
-    if (buildings.hover(readPointer(event) ? buildings.pick(pointer) : null)) render();
+    queueHover(event);
   });
 
   canvas.addEventListener('pointerleave', () => {
-    if (exploring && !entering && buildings.hover(null)) render();
+    if (exploring && !entering) queueHover(null);
   });
 
   // Browsers dispatch a click for either a mouse click or a touch tap.
   canvas.addEventListener('click', (event) => {
     if (!exploring || entering || event.button !== 0 || !readPointer(event)) return;
+    clearHoverQueue();
     audio.gesture();
 
     const building = buildings.pick(pointer);
@@ -181,7 +213,9 @@ export function bindExploration(home, { canvas, camera, planet, character, build
 
     raycaster.setFromCamera(pointer, camera);
 
-    const [hit] = raycaster.intersectObjects(surfaces, false);
+    const ground = pickTerrain(raycaster);
+    const [model] = raycaster.intersectObjects(walkSurfaces, false);
+    const hit = ground && (!model || ground.distance <= model.distance) ? ground : model;
     if (!hit) return;
 
     // Capture the local destination using the same globe transform that produced this frame.

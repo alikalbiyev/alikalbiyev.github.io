@@ -35,13 +35,13 @@ function createLabel(layer, landmark, enter) {
   return { note, button };
 }
 
-export function createBuildingInteraction(stage, { planet, character, camera, environment, clouds }) {
+export function createBuildingInteraction(stage, { planet, character, camera, environment, clouds, pickTerrain }) {
   const layer = document.createElement('div');
   layer.className = 'building-labels';
   stage.append(layer);
 
   const raycaster = new Raycaster();
-  const objects = [planet, ...environment.props, ...clouds.map(({ mesh }) => mesh)];
+  const objects = [...environment.props, ...clouds.map(({ mesh }) => mesh)];
   character.traverse(part => {
     if (part.isMesh) objects.push(part);
   });
@@ -113,7 +113,7 @@ export function createBuildingInteraction(stage, { planet, character, camera, en
     pointer.set(screen.x, screen.y);
     raycaster.setFromCamera(pointer, camera);
     raycaster.far = position.copy(point).sub(raycaster.ray.origin).dot(raycaster.ray.direction) - 0.018;
-    const hidden = raycaster.intersectObjects(objects, false).some(hit => owner(hit) !== building.id);
+    const hidden = Boolean(pickTerrain(raycaster)) || raycaster.intersectObjects(objects, false).some(hit => owner(hit) !== building.id);
     raycaster.far = Infinity;
     return hidden;
   }
@@ -150,8 +150,9 @@ export function createBuildingInteraction(stage, { planet, character, camera, en
       return raycaster.ray.intersectsSphere(sphere);
     });
     if (!nearLandmark) return null;
+    const ground = pickTerrain(raycaster);
     const [hit] = raycaster.intersectObjects(objects, false);
-    return hit ? owner(hit) ?? null : null;
+    return hit && (!ground || hit.distance < ground.distance) ? owner(hit) ?? null : null;
   }
 
   function hover(id) {
