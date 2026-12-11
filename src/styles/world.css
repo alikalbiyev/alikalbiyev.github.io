@@ -66,6 +66,10 @@
   padding: .85rem 0 .85rem clamp(1.6rem, 3.8vw, 4.3rem);
 }
 
+.intro-profile {
+  display: contents;
+}
+
 .intro h1 {
   font-size: clamp(3rem, 5vw, 4.85rem);
 }
@@ -405,8 +409,10 @@
   .world-logo {
     position: relative;
     inset: auto;
-    justify-self: end;
-    margin: 0.25rem 1.3rem 0;
+    grid-row: 2;
+    grid-column: 1;
+    justify-self: center;
+    margin-block: 0.5rem 0.625rem;
     font-size: clamp(1.4rem, 6vw, 2rem);
   }
 
@@ -441,28 +447,112 @@
   }
 }
 
-@media (min-width: 34rem) and (max-width: 60rem) and (max-height: 30rem) and (pointer: coarse) {
-  .intro {
-    grid-template-columns: minmax(0, 1fr) auto;
-    padding-block: 0.25rem;
+@media (orientation: landscape) and (max-width: 68rem) and (max-height: 32rem) and (pointer: coarse) {
+  .is-exploring .planet-space {
+    min-height: 0;
   }
 
-  .profile-carousel {
-    --photo-width: min(43svh, 13rem);
-    width: calc(var(--photo-width) + var(--photo-peeks));
-    grid-column: 1 / -1;
-  }
+  .world-page:has(.home:not(.is-exploring)) {
+    .site-header {
+      margin-block-start: 0.25rem;
+      padding-bottom: 0.125rem;
+    }
 
-  .intro h1 {
-    font-size: 2.32rem;
-  }
+    .site-header ul {
+      max-width: none;
+      gap: 0.125rem 0.45rem;
+    }
 
-  .intro .explore-button {
-    grid-area: 2 / 2 / span 2;
-    margin-top: 0;
-  }
+    .site-header a {
+      min-height: 2.125rem;
+      padding-inline: 0.55rem;
+      font-size: 0.82rem;
+    }
 
-  .planet-space {
-    min-height: min(11rem, 36dvh);
+    .home {
+      grid-template-columns: minmax(8.5rem, 0.76fr) minmax(0, 1.24fr);
+      grid-template-rows: auto minmax(9rem, 1fr) auto;
+      gap: 0.5rem clamp(0.75rem, 3vw, 2rem);
+      padding: 0.5rem clamp(0.75rem, 3vw, 2rem) 0.25rem;
+    }
+
+    .world-logo {
+      position: relative;
+      inset: auto;
+      grid-area: 1 / 2;
+      justify-self: center;
+      margin: 0;
+      font-size: clamp(1.25rem, 6.1dvh, 2rem);
+    }
+
+    .intro {
+      /* Share the homepage rows so the original Start button can sit below the canvas. */
+      display: grid;
+      grid-area: 1 / 1 / -1 / -1;
+      grid-template-columns: subgrid;
+      grid-template-rows: subgrid;
+      gap: inherit;
+      align-items: center;
+      justify-items: stretch;
+      padding: 0;
+      pointer-events: none;
+    }
+
+    .intro-profile {
+      display: grid;
+      grid-area: 1 / 1 / -1 / 2;
+      justify-self: center;
+      justify-items: start;
+      gap: 0.3rem;
+      width: min(100%, 15rem);
+      pointer-events: auto;
+    }
+
+    .profile-carousel {
+      --photo-width: clamp(4.75rem, calc(52dvh - 4.25rem), 11.25rem);
+      --photo-peeks: 1.75rem;
+      width: min(100%, calc(var(--photo-width) + var(--photo-peeks)));
+      margin: 0 0 0.2rem;
+      padding-block: 0.25rem;
+    }
+
+    .intro h1 {
+      font-size: clamp(1.45rem, 6.5dvh, 2.1rem);
+    }
+
+    .intro p {
+      margin: 0;
+      font-size: clamp(0.8rem, 3.5dvh, 0.95rem);
+      line-height: 1.35;
+    }
+
+    .planet-space {
+      grid-area: 2 / 2;
+      min-height: 0;
+    }
+
+    .intro .explore-button {
+      grid-area: 3 / 2;
+      justify-self: center;
+      min-height: 2.5rem;
+      max-width: 100%;
+      margin: 0;
+      padding-inline: 0.8rem;
+      font-size: 0.85rem;
+      line-height: 1.25;
+      text-align: center;
+      pointer-events: auto;
+    }
+
+    .site-footer {
+      width: 100%;
+      padding: 0 clamp(0.75rem, 2vw, 1.25rem);
+      font-size: 0.8rem;
+    }
+
+    .repository-link {
+      min-height: 2rem;
+      font-size: inherit;
+    }
   }
 }
