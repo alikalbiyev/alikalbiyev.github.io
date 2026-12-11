@@ -1,0 +1,65 @@
+.scrapbook-page.interests-page {
+  display: flex;
+  flex-direction: column;
+  padding-block-end: clamp(1.35rem, 5vw, 3rem);
+}
+
+.interests-composition {
+  --symbol: clamp(1.8rem, 3.7vw, 3.4rem);
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-block-size: clamp(24rem, 32vw, 30rem);
+  margin-block: auto;
+  padding: clamp(3.65rem, 6vw, 5.5rem) clamp(3.5rem, 8vw, 7rem);
+}
+
+.interests-prose {
+  display: grid;
+  gap: 1em;
+  max-inline-size: 58ch;
+  color: var(--muted);
+  font-size: clamp(1rem, 1.35vw, 1.125rem);
+  line-height: 1.73;
+}
+
+.interests-prose p {
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
+.interest-frame {
+  position: absolute;
+  inset: calc(var(--symbol) / 2);
+  display: grid;
+  /* Each track is one interval. The last zero-width track holds the far edge. */
+  grid-template-columns: repeat(5, minmax(0, 1fr)) 0;
+  grid-template-rows: repeat(3, minmax(0, 1fr)) 0;
+  pointer-events: none;
+}
+
+.interest-mark {
+  grid-area: var(--row) / var(--column);
+  place-self: start;
+  inline-size: var(--symbol);
+  block-size: var(--symbol);
+  color: #595959;
+  translate: -50% -50%;
+}
+
+.interest-mark-warm { color: #706d66; }
+.interest-mark:nth-child(4n + 1) { rotate: -5deg; }
+.interest-mark:nth-child(4n + 3) { rotate: 4deg; }
+
+@media (max-width: 44rem) {
+  .interests-composition {
+    --symbol: clamp(1.45rem, 6.65vw, 2.3rem);
+    min-block-size: 0;
+    margin-inline: -0.75rem;
+    padding: 3.15rem clamp(2.2rem, 7vw, 3.5rem);
+  }
+
+  .interests-prose {
+    line-height: 1.63;
+  }
+}
