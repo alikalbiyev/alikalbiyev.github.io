@@ -20,6 +20,7 @@ export function bindExploration(home, { canvas, camera, planet, character, build
   let hoverFrame = 0;
   let pendingHover;
   let previousTime = 0;
+  let resumeWalk = false;
   let tutorialShown = false;
   let hintAnimation;
 
@@ -56,8 +57,14 @@ export function bindExploration(home, { canvas, camera, planet, character, build
     applyHover();
     const delta = Math.min(0.1, Math.max(0, (time - previousTime) / 1000));
     previousTime = time;
-    const moving = movement.update(delta);
-    const following = tracking.update(delta);
+    // Subdivide slower frames so turning and the gait do not take one large step.
+    const steps = Math.max(1, Math.ceil(delta * 30));
+    let moving = false;
+    let following = false;
+    for (let step = 0; step < steps; step++) {
+      moving = movement.update(delta / steps);
+      following = tracking.update(delta / steps);
+    }
     audio.updatePosition(character.position);
     render();
     frame = moving || following ? requestAnimationFrame(advance) : 0;
@@ -66,6 +73,10 @@ export function bindExploration(home, { canvas, camera, planet, character, build
   function requestFrame() {
     if (frame) return;
     cancelHoverFrame();
+    if (document.hidden) {
+      resumeWalk = true;
+      return;
+    }
     previousTime = performance.now();
     frame = requestAnimationFrame(advance);
   }
@@ -119,6 +130,7 @@ export function bindExploration(home, { canvas, camera, planet, character, build
   function cancelWalk() {
     cancelAnimationFrame(frame);
     frame = 0;
+    resumeWalk = false;
     clearHoverQueue();
   }
 
@@ -229,6 +241,20 @@ export function bindExploration(home, { canvas, camera, planet, character, build
 
   start.disabled = false;
   const restored = restore();
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (frame) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        resumeWalk = true;
+      }
+      clearHoverQueue();
+    } else if (resumeWalk) {
+      resumeWalk = false;
+      requestFrame();
+    }
+  });
 
   window.addEventListener('pagehide', (event) => {
     if (exploring && !entering) record();

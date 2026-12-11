@@ -33,12 +33,11 @@ function makeRandom() {
 }
 
 function addWater(sheets) {
-  const waterLift = 0.023;
   sheets.disk(pond.up, pond.radius * planetRadius, pond.radius * planetRadius, [
-    { scale: 0, color: '#478991', lift: waterLift },
-    { scale: 0.73, color: '#67a8a7', lift: waterLift },
-    { scale: 0.90, color: '#94bdb1', lift: waterLift },
-    { scale: 1, color: '#b6b995', lift: waterLift - 0.006 },
+    { scale: 0, color: '#478991', lift: 0 },
+    { scale: 0.73, color: '#67a8a7', lift: 0 },
+    { scale: 0.90, color: '#94bdb1', lift: 0 },
+    { scale: 1, color: '#b6b995', lift: 0 },
   ], 42, 0.055);
 
   sheets.ribbon(river.map(point => point.up), (index) => {
@@ -46,15 +45,15 @@ function addWater(sheets) {
     return [
       [-1, '#aeb68e'], [-0.86, '#8cb7aa'], [-0.63, '#68a6a6'],
       [0.12, '#4f929a'], [0.72, '#7ab1ae'], [1, '#b8be99'],
-    ].map(([edge, color]) => ({ offset: edge * width, color, lift: waterLift }));
+    ].map(([edge, color]) => ({ offset: edge * width, color, lift: 0 }));
   }, point => point.dot(pond.up) > Math.cos(pond.radius * 0.74));
 
   for (let index = 11; index < river.length - 9; index += 8) {
     const stretch = river.slice(index, index + 3).map(point => point.up);
     if (stretch.some(bridgeDeckHeight)) continue;
     sheets.ribbon(stretch, (row) => [
-      { offset: -0.017 - row * 0.002, color: '#9ac7bb', lift: waterLift + 0.005 },
-      { offset: -0.013 - row * 0.002, color: '#b3d2c8', lift: waterLift + 0.005 },
+      { offset: -0.017 - row * 0.002, color: '#9ac7bb', lift: 0 },
+      { offset: -0.013 - row * 0.002, color: '#b3d2c8', lift: 0 },
     ]);
   }
 }
@@ -121,7 +120,7 @@ function addBridge(batch, bridge, radiusAt) {
 export function createEnvironment(terrain) {
   const radiusAt = terrainRadiusAt;
   const batch = createPaperBatch();
-  const sheets = createSheets(radiusAt);
+  const water = createSheets(() => 1);
   const roads = createSheets(() => 1);
   const shadows = createSheets(radiusAt, true);
   const random = makeRandom();
@@ -147,7 +146,7 @@ export function createEnvironment(terrain) {
 
   addPlaza(roads, stampAt);
   addPaths(roads);
-  addWater(sheets);
+  addWater(water);
   const signpost = createSignpost(batch, radiusAt);
   for (const bridge of bridges) addBridge(batch, bridge, radiusAt);
   for (const landmark of landmarks) {
@@ -217,7 +216,11 @@ export function createEnvironment(terrain) {
   const props = batch.build();
   const roadMesh = roads.build(terrain);
   roadMesh.name = 'Roads and plaza';
-  group.add(sheets.build(), roadMesh, props.group, shadows.build(), signpost);
+  const waterMesh = water.build(terrain);
+  waterMesh.name = 'River and pond';
+  // Water covers any shared footprint with road paint. Bridge decks still write depth first.
+  waterMesh.renderOrder = roadMesh.renderOrder + 1;
+  group.add(waterMesh, roadMesh, props.group, shadows.build(), signpost);
   // Keep the planting seed and spacing from the existing scene.
   const collision = blockers.flatMap(block => {
     if (block.design === 'workshop') return workshopBlockers(block);

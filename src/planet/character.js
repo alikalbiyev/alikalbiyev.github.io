@@ -1,4 +1,4 @@
-import { BoxGeometry, Group, Matrix4, Mesh, MeshLambertMaterial, Vector3 } from 'three';
+import { BoxGeometry, DynamicDrawUsage, Group, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, Vector3 } from 'three';
 import { addJacketDetails, addPortrait, skinTone } from './character-art.js';
 import { villageRotation, villageSpawn } from './landscape.js';
 import { createTerrainSampler } from './terrain.js';
@@ -91,4 +91,31 @@ export function createSurfaceCharacter(planet) {
   character.quaternion.setFromRotationMatrix(new Matrix4().makeBasis(right, up, forward));
 
   return character;
+}
+
+export function createCharacterBatch(character) {
+  const blocks = [];
+  character.traverse(part => {
+    if (part.isMesh && part.geometry === cube) blocks.push(part);
+  });
+  const mesh = new InstancedMesh(cube, new MeshLambertMaterial(), blocks.length);
+  mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+  mesh.frustumCulled = false;
+  mesh.visible = false;
+  for (const [index, block] of blocks.entries()) {
+    mesh.setColorAt(index, block.material.color);
+  }
+  return {
+    mesh,
+    setActive(active) {
+      mesh.visible = active;
+      // The rig keeps the same world transforms and picking geometry.
+      for (const block of blocks) block.visible = !active;
+    },
+    update() {
+      if (!mesh.visible) return;
+      for (let index = 0; index < blocks.length; index++) mesh.setMatrixAt(index, blocks[index].matrixWorld);
+      mesh.instanceMatrix.needsUpdate = true;
+    },
+  };
 }

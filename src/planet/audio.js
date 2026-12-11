@@ -8,6 +8,10 @@ const musicRegion = [0.5, 41.76];
 const spriteDelay = 0.035;
 const windRegion = [0.4, 8];
 const waterRegion = [9.2, 8];
+const waterRange = 0.29;
+const waterSources = [{ up: pond.up, width: pond.radius }, ...river].map(({ up, width }) => ({
+  up, width, audibleDot: Math.cos(width + waterRange) - 1e-12,
+}));
 const birdCalls = [[17.85, 0.94], [19, 1.01], [20.45, 0.68]];
 const steps = { grass: [21.45, 0.115], dirt: [21.68, 0.118], wood: [21.91, 0.124] };
 
@@ -230,9 +234,13 @@ export function createWorldAudio(button) {
     if (!force && (!audible() || context.currentTime - lastWaterSample < 0.2)) return;
     if (context) lastWaterSample = context.currentTime;
     positionUp.copy(position).normalize();
-    let distance = positionUp.angleTo(pond.up) - pond.radius;
-    for (const point of river) distance = Math.min(distance, positionUp.angleTo(point.up) - point.width);
-    const proximity = Math.max(0, 1 - Math.max(0, distance) / 0.29);
+    let distance = waterRange;
+    for (const { up, width, audibleDot } of waterSources) {
+      if (positionUp.dot(up) < audibleDot) continue;
+      distance = Math.min(distance, positionUp.angleTo(up) - width);
+      if (distance <= 0) break;
+    }
+    const proximity = 1 - Math.max(0, distance) / waterRange;
     waterLevel = 0.32 * proximity ** 2;
     waterLoop?.gain.setTargetAtTime(waterLevel, context.currentTime, 0.15);
   }

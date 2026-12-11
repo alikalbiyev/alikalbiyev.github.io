@@ -3,6 +3,7 @@ import {
   LatheGeometry, MeshLambertMaterial, Shape, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3,
 } from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { omitFlatCap } from './building-geometry.js';
 import { pavilionGround, pavilionStakes } from './pavilion-site.js';
 import { brushTexture } from './pigment.js';
 
@@ -156,8 +157,9 @@ function crest(paint) {
 }
 
 function crown(paint) {
-  paint(lathe([[0, .852], [.169, .852], [.183, .875], [.179, .931], [.151, .968],
-    [.105, 1.004], [.061, 1.037], [.033, 1.044], [0, 1.047]]), red);
+  // The canopy and its continuous brass ceiling enclose the underside of the crown.
+  paint(omitFlatCap(lathe([[0, .852], [.169, .852], [.183, .875], [.179, .931], [.151, .968],
+    [.105, 1.004], [.061, 1.037], [.033, 1.044], [0, 1.047]]), 1, .852), red);
   paint(lathe([[.172, .859], [.183, .86], [.191, .873], [.188, .886], [.179, .891]]), gold);
   for (let index = 0; index < 8; index++) {
     const angle = index * turn / 8;

@@ -1,4 +1,5 @@
 import { CanvasTexture, ExtrudeGeometry, MeshLambertMaterial, PlaneGeometry, Shape, SRGBColorSpace } from 'three';
+import { omitFlatCap } from './building-geometry.js';
 
 export const libraryEnvelope = {
   width: 1.04, depth: 0.87, height: 1.11,
@@ -28,7 +29,8 @@ const archTop = Array.from({ length: 13 }, (_, index) => {
   const theta = index * Math.PI / 12;
   return [0.5 * Math.cos(theta), 0.68 + 0.32 * Math.sin(theta)];
 });
-const arch = paperCut([[-0.5, 0], [0.5, 0], ...archTop]);
+// The walls and deeper layers of trim enclose the back of every arch.
+const arch = omitFlatCap(paperCut([[-0.5, 0], [0.5, 0], ...archTop]), 2, -0.5);
 const gable = paperCut([[-0.38, 0.57], [0.38, 0.57], [0.35, 0.66], [0, 1.044], [-0.35, 0.66]]);
 const pediment = paperCut([[-0.5, 0], [0.5, 0], [0, 1]]);
 const signFace = new PlaneGeometry();

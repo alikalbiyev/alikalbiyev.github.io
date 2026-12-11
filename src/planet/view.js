@@ -4,15 +4,16 @@ import {
 } from 'three';
 import { createWorldAudio } from './audio.js';
 import { createBuildingInteraction } from './building-interaction.js';
-import { characterScale, createSurfaceCharacter } from './character.js';
+import { characterScale, createCharacterBatch, createSurfaceCharacter } from './character.js';
 import { createPaperClouds } from './clouds.js';
 import { bindExploration } from './interaction.js';
 import { createEnvironment } from './environment.js';
-import { landmarks, villageRotation } from './landscape.js';
+import { createGlobeVisibility } from './globe-visibility.js';
+import { landmarks, pond, villageRotation } from './landscape.js';
 import { createPlanetMovement } from './movement.js';
 import { createNavigation } from './navigation.js';
 import { createPlanet, planetRadius } from './terrain.js';
-import { createTerrainPicker } from './terrain-picker.js';
+import { createSurfacePicker } from './terrain-picker.js';
 import { createGlobeTracking } from './tracking.js';
 
 const explorationCameraHeight = 1.23;
@@ -40,7 +41,7 @@ export function mountPlanet(stage) {
   reflectedLight.position.set(4, 0.2, 2.4);
   scene.add(daylight, reflectedLight, new HemisphereLight('#f5f5e3', '#9aafa0', 1.65));
 
-  const planet = createPlanet();
+  const planet = createPlanet(pond);
   planet.position.y = -0.1;
   planet.quaternion.copy(villageRotation);
   const character = createSurfaceCharacter(planet);
@@ -52,9 +53,12 @@ export function mountPlanet(stage) {
   const contactShadow = createContactShadow();
   planet.add(character, environment.group, contactShadow);
   scene.add(planet);
+  const characterBatch = createCharacterBatch(character);
+  scene.add(characterBatch.mesh);
 
   // The raised plaza signpost reaches above the globe's usual preview silhouette.
   planet.updateMatrixWorld(true);
+  const updateGlobeVisibility = createGlobeVisibility(planet, environment.props);
   const { max: signpostTop } = new Box3().setFromObject(environment.signpost, true);
 
   // Center a conservative bound on the rotation pivot using the complete modeled world.
@@ -62,7 +66,7 @@ export function mountPlanet(stage) {
   const worldReach = worldBounds.radius + worldBounds.center.distanceTo(planet.position);
   const clouds = createPaperClouds(planet.position.z - worldReach - 0.25);
   scene.add(...clouds.map(({ mesh }) => mesh));
-  const pickTerrain = createTerrainPicker(planet);
+  const pickTerrain = createSurfacePicker(planet);
   const buildings = createBuildingInteraction(stage, { planet, character, camera, environment, clouds, pickTerrain });
 
   let aspect = 1;
@@ -79,6 +83,7 @@ export function mountPlanet(stage) {
 
   function setCameraMode(active) {
     exploring = active;
+    characterBatch.setActive(active);
     framingDirty = true;
     camera.position.set(0, active ? explorationCameraHeight : 0, 8);
     camera.quaternion.identity();
@@ -127,6 +132,8 @@ export function mountPlanet(stage) {
     }
     scene.updateMatrixWorld();
     camera.updateMatrixWorld();
+    characterBatch.update();
+    updateGlobeVisibility(camera);
     buildings.update();
     renderer.render(scene, camera);
   }

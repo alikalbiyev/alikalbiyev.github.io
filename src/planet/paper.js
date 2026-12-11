@@ -2,6 +2,7 @@ import {
   BoxGeometry, Color, ConeGeometry, CylinderGeometry, DodecahedronGeometry, ExtrudeGeometry,
   Group, InstancedMesh, Matrix4, MeshLambertMaterial, Object3D, Shape,
 } from 'three';
+import { indexSolidBoxes, pruneBuildingGeometry } from './building-geometry.js';
 import { brushTexture } from './pigment.js';
 
 function prism(points) {
@@ -44,6 +45,7 @@ export function createPaperBatch() {
     const group = new Group();
     const landmarks = new Map();
     const tint = new Color();
+    const solidBoxes = indexSolidBoxes(parts.get('box') ?? []);
     for (const [shape, instances] of parts) {
       const geometry = typeof shape === 'string' ? geometries[shape] : shape;
       const subsets = new Map([[material, []], [scenicMaterial, []]]);
@@ -53,7 +55,19 @@ export function createPaperBatch() {
       }
       for (const [finish, pieces] of subsets) {
         if (!pieces.length) continue;
-        const mesh = new InstancedMesh(geometry, finish, pieces.length);
+        const surface = shape === 'box' ? geometry : pruneBuildingGeometry(geometry, pieces, solidBoxes);
+        const mesh = new InstancedMesh(surface, finish, pieces.length);
+        if (geometry.userData.walkable && surface !== geometry) {
+          // Keep the complete workshop deck for picking, including its original triangle ordering.
+          mesh.raycast = function (raycaster, hits) {
+            this.geometry = geometry;
+            try {
+              InstancedMesh.prototype.raycast.call(this, raycaster, hits);
+            } finally {
+              this.geometry = surface;
+            }
+          };
+        }
         const owners = new Map();
         mesh.userData.landmarks = owners;
         for (const [index, { matrix, color, landmarkId }] of pieces.entries()) {

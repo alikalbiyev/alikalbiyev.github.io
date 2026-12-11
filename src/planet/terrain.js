@@ -1,6 +1,6 @@
 import {
-  Color, DataTexture, Float32BufferAttribute, IcosahedronGeometry, LinearFilter, MathUtils, Matrix4, Mesh,
-  MeshLambertMaterial, Ray, Raycaster, Vector3,
+  Color, DataTexture, Float32BufferAttribute, IcosahedronGeometry, LinearFilter, MathUtils, Mesh,
+  MeshLambertMaterial, Raycaster, Vector3,
 } from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { brushTexture, paintWash } from './pigment.js';
@@ -63,36 +63,33 @@ export function terrainRadiusAt(direction) {
 export function createTerrainSampler(planet) {
   const terrainIndex = getTerrainIndex(planet.geometry);
   const raycaster = new Raycaster();
-  const { origin, direction: rayDirection } = raycaster.ray;
-  const inverseWorld = new Matrix4();
-  const localRay = new Ray();
+  const ray = raycaster.ray;
   const intersection = new Vector3();
   const closest = new Vector3();
   const hits = [];
+  const localTerrain = new Mesh(planet.geometry, planet.material);
 
   return (direction) => {
-    planet.localToWorld(origin.copy(direction).multiplyScalar(planetRadius + 0.3));
-    rayDirection.setFromMatrixPosition(planet.matrixWorld).sub(origin).normalize();
-    inverseWorld.copy(planet.matrixWorld).invert();
-    localRay.copy(raycaster.ray).applyMatrix4(inverseWorld);
+    // The terrain and foot targets share planet space. Rotation cannot change their height.
+    ray.origin.copy(direction).multiplyScalar(planetRadius + 0.3);
+    ray.direction.copy(direction).negate().normalize();
 
     let closestDistance = Infinity;
     for (const { a, b, c } of terrainIndex.facesAt(direction)) {
-      if (!localRay.intersectTriangle(a, b, c, true, intersection)) continue;
-      intersection.applyMatrix4(planet.matrixWorld);
-      const distance = origin.distanceTo(intersection);
+      if (!ray.intersectTriangle(a, b, c, true, intersection)) continue;
+      const distance = ray.origin.distanceToSquared(intersection);
       if (distance < closestDistance) {
         closestDistance = distance;
         closest.copy(intersection);
       }
     }
-    if (closestDistance < Infinity) return closest.applyMatrix4(inverseWorld).length();
+    if (closestDistance < Infinity) return closest.length();
 
     // Retain the full-mesh query when the indexed cell produces no intersection.
     hits.length = 0;
-    raycaster.intersectObject(planet, false, hits);
+    raycaster.intersectObject(localTerrain, false, hits);
     const [surface] = hits;
-    return surface ? planet.worldToLocal(surface.point).length() : terrainRadiusAt(direction);
+    return surface ? surface.point.length() : terrainRadiusAt(direction);
   };
 }
 
@@ -131,7 +128,7 @@ function createTerrainPalette() {
   return texture;
 }
 
-export function createPlanet() {
+export function createPlanet(pond) {
   const sphere = new IcosahedronGeometry(1, 25);
   // Weld the shared edges before shaping the terrain so the surface is closed.
   sphere.deleteAttribute('normal');
@@ -150,12 +147,16 @@ export function createPlanet() {
   const sunlit = new Color('#b4c471');
   const coolGrass = new Color('#5e9868');
   const tint = new Color();
+  // Keep the basin inside the painted shoreline and taper it into the existing bank.
+  const pondRim = Math.cos(pond.radius * 0.50);
+  const pondFloor = Math.cos(pond.radius * 0.16);
 
   for (let index = 0; index < positions.count; index++) {
     direction.fromBufferAttribute(positions, index).normalize();
     const { x, y, z } = direction;
     const { height, level, ramp } = sampleTerrain(direction, sample);
-    const radius = planetRadius + height;
+    const depth = 0.014 * MathUtils.smoothstep(direction.dot(pond.up), pondRim, pondFloor);
+    const radius = planetRadius + height - depth;
     // Paint large, seamless washes in sphere space, then give them a finer brush direction.
     const field = paintWash(x * 3.8 + 0.34 * Math.sin(y * 5), y * 3.2 + 3.8, z * 3.6 + 1.5);
     const wash = paintWash(x * 7 + z * 3 + 4, y * 8 - x * 2, z * 7 + 5);

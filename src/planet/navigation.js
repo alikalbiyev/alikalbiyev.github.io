@@ -26,16 +26,18 @@ function crossesBuilding(from, to, planes) {
   return true;
 }
 
-function capSpan(from, tangent, angle, cap) {
+function capSpan(from, tangent, angle, cap, span) {
   const x = from.dot(cap.up);
   const y = tangent.dot(cap.up);
   const reach = x * x + y * y;
-  if (reach <= cap.edgeSquared) return null;
+  if (reach <= cap.edgeSquared) return false;
   const center = Math.atan2(y, x);
   const width = Math.acos(cap.edge / Math.sqrt(reach));
   const first = Math.max(0, center - width);
   const last = Math.min(angle, center + width);
-  return first < last ? [first, last] : null;
+  span[0] = first;
+  span[1] = last;
+  return first < last;
 }
 
 export function createNavigation(geometry, blockers, { decorativeCollisions = false } = {}) {
@@ -45,15 +47,17 @@ export function createNavigation(geometry, blockers, { decorativeCollisions = fa
   }));
   const wet = [{ up: pond.up, width: pond.radius }, ...river].map(({ up, width }) => {
     const edge = Math.cos(width + margin);
-    return { up, edge, edgeSquared: edge ** 2 };
+    return { up, edge, edgeSquared: edge ** 2, sine: Math.sin(width + margin) };
   });
   const rectangles = solid.filter(block => block.right).map(buildingPlanes);
   const circles = solid.filter(block => !block.right).map(block => ({ ...block, edgeSquared: block.edge ** 2 }));
   const axis = new Vector3();
   const tangent = new Vector3();
+  const midpoint = new Vector3();
   const entry = new Vector3();
   const exit = new Vector3();
   const turn = new Quaternion();
+  const span = [0, 0];
   let graph;
 
   function isWalkable(up) {
@@ -98,11 +102,15 @@ export function createNavigation(geometry, blockers, { decorativeCollisions = fa
     for (const circle of circles) {
       // A saved position inside scenery can step out if decorative collisions are re-enabled.
       if (circle.decorative && from.dot(circle.up) > circle.edge && to.dot(circle.up) <= circle.edge) continue;
-      if (capSpan(from, tangent, angle, circle)) return false;
+      if (capSpan(from, tangent, angle, circle, span)) return false;
     }
+    midpoint.copy(from).add(to).normalize();
+    const cosine = Math.cos(angle * 0.5);
+    const sine = Math.sin(angle * 0.5);
     for (const water of wet) {
-      const span = capSpan(from, tangent, angle, water);
-      if (span && !fitsBridge(from, ...span)) return false;
+      // The whole arc lies within half its angle of its midpoint.
+      if (midpoint.dot(water.up) < cosine * water.edge - sine * water.sine - 1e-12) continue;
+      if (capSpan(from, tangent, angle, water, span) && !fitsBridge(from, span[0], span[1])) return false;
     }
     return true;
   }
