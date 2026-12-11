@@ -1,8 +1,7 @@
-import { landmarks } from './landscape.js';
-import { planetRadius, terrainRadiusAt } from './terrain.js';
+import { landmarks } from '../environment/landscape.js';
+import { planetRadius, terrainRadiusAt } from '../environment/terrain.js';
 
-export const postboxSite = landmarks.find(landmark => landmark.design === 'postbox');
-export const postboxEnvelope = { width: 0.57, depth: 0.65, height: 1.13, reachDistance: 0.59, focusHeight: 0.60 };
+const postboxSite = landmarks.find(landmark => landmark.design === 'postbox');
 export const postboxParcels = [
   { x: 0.177, z: 0.116, yaw: -0.24, width: 0.098, depth: 0.076, height: 0.058 },
   { x: -0.192, z: -0.069, yaw: 0.29, width: 0.090, depth: 0.071, height: 0.073 },

@@ -1,11 +1,6 @@
 import { CanvasTexture, ExtrudeGeometry, MeshLambertMaterial, PlaneGeometry, Shape, SRGBColorSpace } from 'three';
 import { omitFlatCap } from './building-geometry.js';
 
-export const libraryEnvelope = {
-  width: 1.04, depth: 0.87, height: 1.11,
-  entrance: { halfWidth: 0.34, near: 0.44, far: 0.83, depth: 0.365, height: 0.34 },
-};
-
 const cream = '#e9d3ad';
 const limestone = '#f0dfbf';
 const sandstone = '#baa488';

@@ -5,7 +5,7 @@ import {
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { omitFlatCap } from './building-geometry.js';
 import { pavilionGround, pavilionStakes } from './pavilion-site.js';
-import { brushTexture } from './pigment.js';
+import { brushTexture } from '../rendering/pigment.js';
 
 const turn = 2 * Math.PI;
 const gold = '#dfa641';

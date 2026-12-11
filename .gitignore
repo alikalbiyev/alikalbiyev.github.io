@@ -1,5 +1,10 @@
 /node_modules/
 /dist/
 /dist-ssr/
+/coverage/
+/test-results/
+/vite.config.*.timestamp-*.mjs
+.DS_Store
+Thumbs.db
 *.local
 npm-debug.log*

@@ -1,11 +1,7 @@
-import { landmarks, offsetDirection } from './landscape.js';
-import { planetRadius, terrainRadiusAt } from './terrain.js';
+import { landmarks, offsetDirection } from '../environment/landscape.js';
+import { planetRadius, terrainRadiusAt } from '../environment/terrain.js';
 
-export const pavilionSite = landmarks.find(landmark => landmark.design === 'pavilion');
-export const pavilionEnvelope = {
-  width: 1.58, depth: 1.58, height: 1.13,
-  entrance: { halfWidth: 0.25, near: 0.61, far: 0.98, depth: 0.49, height: 0.22 },
-};
+const pavilionSite = landmarks.find(landmark => landmark.design === 'pavilion');
 export const pavilionApproach = offsetDirection(pavilionSite.up, pavilionSite.forward, 0.78);
 export const pavilionStakes = [-2.17, -1.00, 1.00, 2.17].map(angle => ({ angle, radius: 0.77 }));
 

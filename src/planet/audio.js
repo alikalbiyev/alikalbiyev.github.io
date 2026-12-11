@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import musicUrl from '../assets/audio/willow-and-paper.mp3';
 import villageUrl from '../assets/audio/village-sounds.mp3';
-import { bridgeDeckHeight, isNearPath, pond, river } from './landscape.js';
+import { bridgeDeckHeight, isNearPath, pond, river } from './environment/landscape.js';
 
 const preferenceKey = 'alis-world-sound';
 const musicRegion = [0.5, 41.76];

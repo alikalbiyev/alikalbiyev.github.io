@@ -2,7 +2,7 @@ import {
   BoxGeometry, Color, ConeGeometry, CylinderGeometry, DodecahedronGeometry, ExtrudeGeometry,
   Group, InstancedMesh, Matrix4, MeshLambertMaterial, Object3D, Shape,
 } from 'three';
-import { indexSolidBoxes, pruneBuildingGeometry } from './building-geometry.js';
+import { indexSolidBoxes, pruneBuildingGeometry } from '../buildings/building-geometry.js';
 import { brushTexture } from './pigment.js';
 
 function prism(points) {

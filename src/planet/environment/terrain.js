@@ -3,7 +3,7 @@ import {
   MeshLambertMaterial, Raycaster, Vector3,
 } from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { brushTexture, paintWash } from './pigment.js';
+import { brushTexture, paintWash } from '../rendering/pigment.js';
 import { getTerrainIndex } from './terrain-index.js';
 
 export const planetRadius = 2.106;

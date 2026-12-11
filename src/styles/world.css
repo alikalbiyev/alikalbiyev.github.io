@@ -1,117 +1,9 @@
-@font-face {
-  font-family: Fraunces;
-  src: url('./assets/fraunces-latin-ext.woff2') format('woff2');
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  unicode-range: U+0100-02FF, U+1E00-1EFF;
-}
-
-@font-face {
-  font-family: Fraunces;
-  src: url('./assets/fraunces-latin.woff2') format('woff2');
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F;
-}
-
-:root {
-  --sky: #b7d7e1;
-  --kraft: #e5d1aa;
-  --cream: #fff3d8;
-  --ink: #253b32;
-  --muted: #465649;
-  --focus: #345c59;
-  --grain: url('./assets/paper-grain.png?inline');
-  --cut-paper: polygon(1% 5%, 13% 2%, 24% 5%, 36% 1%, 49% 3%, 58% 0%, 71% 4%, 85% 2%, 98% 3%, 100% 21%, 98% 43%, 100% 65%, 98% 95%, 86% 97%, 73% 94%, 59% 99%, 48% 97%, 34% 100%, 21% 96%, 10% 99%, 1% 94%, 2% 72%, 0% 52%, 2% 28%);
-  color: var(--ink);
-  background: var(--kraft);
-  font-family: system-ui, sans-serif;
-  line-height: 1.6;
-}
-
-*, *::before, *::after {
-  box-sizing: border-box;
-}
-
-body {
-  display: flex;
-  flex-direction: column;
-  min-height: 100svh;
-  margin: 0;
-  background-image: var(--grain);
-}
-
 :root:has(.world-page) {
   background-color: var(--sky);
 }
 
 .world-page {
   min-height: 100dvh;
-}
-
-a {
-  color: inherit;
-}
-
-a:focus-visible, button:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 4px;
-}
-
-h1, h2 {
-  margin: 0;
-  font-family: Fraunces, Georgia, serif;
-  font-weight: 600;
-  font-optical-sizing: auto;
-  line-height: 1.04;
-}
-
-h1 {
-  font-size: clamp(2.65rem, 5.3vw, 4.5rem);
-  letter-spacing: -0.035em;
-}
-
-.site-width {
-  --page-width: min(77rem, calc(100% - clamp(1.25rem, 6vw, 4rem)));
-  width: var(--page-width);
-  margin-inline: auto;
-}
-
-.site-header {
-  margin-top: clamp(0.65rem, 2vw, 1.35rem);
-  padding-bottom: clamp(0.5rem, 1.5vw, 1rem);
-}
-
-.site-header ul {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.2rem clamp(0.2rem, 1.5vw, 1rem);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.site-header a, .repository-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  padding-inline: 0.75rem;
-  font-size: 0.9rem;
-  font-weight: 650;
-  text-decoration: none;
-}
-
-.site-header a {
-  --paper-fill: #f5e4bf;
-  color: #35483d;
-}
-
-.site-header a:hover, .site-header a[aria-current="page"] {
-  --paper-fill: #fff4da;
-  color: var(--ink);
 }
 
 .home {
@@ -265,25 +157,6 @@ h1 {
   .profile-photo[data-wrap] { animation: none; }
 }
 
-.site-header a, .explore-button, .return-button, .building-enter {
-  position: relative;
-  isolation: isolate;
-}
-
-.site-header a::before, .explore-button::before, .return-button::before, .building-enter::before {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: var(--paper-fill, var(--cream)) var(--grain);
-  clip-path: var(--cut-paper);
-  content: '';
-}
-
-.explore-button, .return-button, .building-enter {
-  background: transparent;
-  filter: drop-shadow(1px 2px 0 #6d52323a);
-}
-
 .explore-button {
   --paper-fill: #f5d48d;
   display: inline-flex;
@@ -391,17 +264,6 @@ h1 {
   inset: 0;
   background: var(--cream);
   opacity: 0;
-}
-
-.page-revealing .page-loading-overlay {
-  display: grid;
-  pointer-events: none;
-  animation: reveal-page 160ms ease-out both;
-}
-
-@keyframes reveal-page {
-  from { opacity: 1; }
-  to { opacity: 0; visibility: hidden; }
 }
 
 .world-page:has(.is-exploring) {
@@ -515,151 +377,9 @@ h1 {
   touch-action: manipulation;
 }
 
-.scrapbook-page {
-  flex: 1;
-  min-height: 18rem;
-  width: min(65rem, calc(100% - clamp(1.25rem, 6vw, 4rem)));
-  margin-block: 0 clamp(1.25rem, 4vw, 2.5rem);
-  padding: clamp(1.35rem, 5vw, 4.25rem);
-  background: var(--cream) var(--grain);
-  box-shadow: 0 0 0 1px #a98c6069, 4px 5px 0 #7457312e;
-}
-
-.scrapbook-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: clamp(1.45rem, 3vw, 2.3rem);
-  padding-bottom: 0.9rem;
-  border-bottom: 1px solid #b49f755f;
-}
-
-.return-button {
-  --paper-fill: #f3dfaf;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-height: 2.75rem;
-  padding: 0.4rem 0.8rem;
-  border: 0;
-  font-size: 0.85rem;
-  font-weight: 650;
-  text-decoration: none;
-}
-
-.return-button:hover {
-  --paper-fill: #fae8c4;
-}
-
-.scrapbook-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(1.15rem, 3vw, 2.25rem);
-}
-
-.project-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.scrapbook-card {
-  padding-block: 0.45rem 1.15rem;
-  border-bottom: 1px solid #b49f7540;
-}
-
-.scrapbook-card h2 {
-  font-size: clamp(1.32rem, 2.5vw, 1.75rem);
-  line-height: 1.2;
-}
-
-.scrapbook-card p {
-  margin: 0.75rem 0 0;
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-
-.project-grid .scrapbook-card {
-  display: grid;
-  grid-template-rows: subgrid;
-  grid-row: span 3;
-  row-gap: 0.75rem;
-}
-
-.project-grid .scrapbook-card p {
-  margin-top: 0;
-}
-
-.project-image {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  aspect-ratio: 8 / 5;
-  padding: 0.5rem;
-  border: 1px dashed #9da99d;
-  background: #e3e6d4 var(--grain);
-  color: var(--muted);
-  font-size: 0.875rem;
-  text-align: center;
-  object-fit: cover;
-}
-
-.site-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding-block: 0.65rem 0.5rem;
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
-.repository-link {
-  gap: 0.35rem;
-  padding-inline-end: 0;
-  color: var(--ink);
-}
-
-.repository-link:hover {
-  text-decoration: underline;
-}
-
-.repository-link svg {
-  width: 1.2rem;
-  height: 1.2rem;
-}
-
-@media (width > 44rem) {
-  .site-footer {
-    width: 100%;
-    margin-inline-start: 0;
-    padding-inline: 0.75rem;
-  }
-}
-
-@media (max-width: 55rem) {
-  .project-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 44rem) {
-  .site-header ul {
-    column-gap: 0.24rem;
-  }
-
-  .site-header a {
-    padding-inline: 0.56rem;
-    font-size: 0.82rem;
-  }
-
   .site-header .sound-toggle {
     top: 100%;
-  }
-
-  .scrapbook-grid {
-    grid-template-columns: 1fr;
   }
 
   .exploration-controls p {
@@ -744,12 +464,5 @@ h1 {
 
   .planet-space {
     min-height: min(11rem, 36dvh);
-  }
-}
-
-@media (max-width: 25rem) {
-  .site-header ul {
-    max-width: 18rem;
-    margin-inline: auto;
   }
 }

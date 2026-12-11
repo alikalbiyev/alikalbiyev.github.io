@@ -3,7 +3,7 @@ import {
   PlaneGeometry, Shape, SRGBColorSpace, Vector3,
 } from 'three';
 import { landmarks, signpostUp, villageSpawn } from './landscape.js';
-import { brushTexture } from './pigment.js';
+import { brushTexture } from '../rendering/pigment.js';
 
 const tierByDestination = { 'personal-info': 0, projects: 1, about: 2, contact: 3 };
 const lowestTier = 0.22;

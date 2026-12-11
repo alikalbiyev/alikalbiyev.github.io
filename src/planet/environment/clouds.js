@@ -1,5 +1,5 @@
 import { Box3, Color, ExtrudeGeometry, Float32BufferAttribute, MathUtils, Mesh, MeshLambertMaterial, Shape } from 'three';
-import { brushTexture, paintWash } from './pigment.js';
+import { brushTexture, paintWash } from '../rendering/pigment.js';
 
 const cloudPlacements = [
   { x: -0.36, y: 0.26, skyY: 0.30, scale: 0.88, tilt: 0.12 },

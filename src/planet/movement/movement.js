@@ -1,26 +1,25 @@
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
-import { characterClearance, soleInset } from './character.js';
-import { createGait } from './gait.js';
-import { bridgeDeckHeight, landmarks } from './landscape.js';
-import { libraryEnvelope } from './library.js';
-import { pavilionApproach, pavilionEnvelope, pavilionSite } from './pavilion-site.js';
-import { postboxEnvelope, postboxSite } from './postbox-site.js';
-import { createTerrainSampler, planetRadius } from './terrain.js';
+import { landmarkEnvelopes } from '../buildings/envelopes.js';
+import { pavilionApproach } from '../buildings/pavilion-site.js';
+import { workshopDeckHeight } from '../buildings/workshop-site.js';
+import { characterClearance, soleInset } from '../character/character.js';
+import { createGait } from '../character/gait.js';
+import { bridgeDeckHeight, landmarks } from '../environment/landscape.js';
+import { createTerrainSampler, planetRadius } from '../environment/terrain.js';
 import { createWalkRoute } from './walk-route.js';
-import { workshopDeckHeight, workshopEnvelope, workshopSite } from './workshop-site.js';
 
 const walkingSpeed = 0.744;
 const acceleration = 3.6;
 const turnSpeed = 8;
 const arrivalTolerance = 0.0042;
-const library = landmarks.find(landmark => landmark.design === 'library');
-const rebuilt = [
-  [library, libraryEnvelope], [workshopSite, workshopEnvelope], [pavilionSite, pavilionEnvelope, pavilionApproach],
-  [postboxSite, postboxEnvelope],
-].map(([site, envelope, approach = site.approach]) => ({
-  site, approach, reach: Math.cos((Math.hypot(envelope.width, envelope.depth) / 2
-    + Math.SQRT2 * characterClearance) / planetRadius),
-}));
+const restoreZones = landmarks.map(site => {
+  const { width, depth } = landmarkEnvelopes[site.design];
+  return {
+    site,
+    approach: site.design === 'pavilion' ? pavilionApproach : site.approach,
+    reach: Math.cos((Math.hypot(width, depth) / 2 + Math.SQRT2 * characterClearance) / planetRadius),
+  };
+});
 
 export function createPlanetMovement(planet, character, navigation, { onFootfall, onMovementStop } = {}) {
   const groundRadius = createTerrainSampler(planet);
@@ -188,7 +187,7 @@ export function createPlanetMovement(planet, character, navigation, { onFootfall
     character.quaternion.fromArray(orientation);
     localUp.copy(character.position).normalize();
     // A remodel can cover an older saved position. Restore it on the same approach.
-    const remodel = rebuilt.find(({site, reach}) => localUp.dot(site.up) > reach);
+    const remodel = restoreZones.find(({ site, reach }) => localUp.dot(site.up) > reach);
     if (remodel && !navigation.isWalkable(localUp)) {
       const { approach } = remodel;
       transport.setFromUnitVectors(approach, localUp);

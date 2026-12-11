@@ -1,7 +1,7 @@
-import { bindNavigationPrefetch } from './navigation-prefetch.js';
-import { revealPage, waitForPageStyles } from './page-loading.js';
-import { setupProfileCarousel } from './profile-carousel.js';
-import { readWorld, setupWorldReturn } from './world-state.js';
+import { bindNavigationPrefetch } from './site/navigation-prefetch.js';
+import { revealPage, waitForPageStyles } from './site/page-loading.js';
+import { setupProfileCarousel } from './site/profile-carousel.js';
+import { readWorld, setupWorldReturn } from './site/world-state.js';
 
 async function initialize() {
   bindNavigationPrefetch();

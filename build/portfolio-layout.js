@@ -88,8 +88,8 @@ ${links.join('\n')}
     </header>`;
 
         return html.replace('</head>', `${loadingHead}
-    <link rel="preload" as="font" href="${pathToRoot}/src/assets/fraunces-latin.woff2" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="${pathToRoot}/src/style.css">
+    <link rel="preload" as="font" href="${pathToRoot}/src/assets/fonts/fraunces-latin.woff2" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="${pathToRoot}/src/styles/main.css">
   </head>`)
           .replace('<!-- site-header -->', header.trimStart())
           .replace('<!-- site-footer -->', `${footer.trimStart()}\n    ${loadingOverlay}`);
@@ -105,6 +105,7 @@ export function preloadWorld(root) {
       order: 'post',
       handler(_html, { filename, bundle }) {
         if (!bundle || relative(root, dirname(filename))) return;
+        // Only Home preloads the dynamic world bundle. Scrapbook pages stay lightweight.
         const world = Object.values(bundle).find(chunk => chunk.type === 'chunk'
           && chunk.isDynamicEntry && chunk.name === 'view');
         if (world) return [{ tag: 'link', attrs: { rel: 'modulepreload', href: `./${world.fileName}`, crossorigin: true } }];

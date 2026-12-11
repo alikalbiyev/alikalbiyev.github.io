@@ -59,7 +59,7 @@ function site(id, design, label, bearing, distance, arrival, [width, depth, heig
 export const landmarks = [
   site('about', 'library', 'About Me', 305, 3.57, [33, -133], [0.76, 0.58, 0.91]),
   site('projects', 'workshop', 'Projects', 32, 3.09, [52, 62], [0.83, 0.59, 0.87], -0.12),
-  // Keep the established trail endpoints. The new structure has its own envelope in pavilion-site.js.
+  // Keep the established trail endpoints. The actual model bounds are in buildings/envelopes.js.
   site('personal-info', 'pavilion', 'Personal Interests', 219, 3.34, [-35, -82], [0.69, 0.55, 0.93], -0.115),
   site('contact', 'postbox', 'Contact', 121, 3.47, [-35, 34], [0.51, 0.43, 0.68], -0.094),
 ];
@@ -121,7 +121,7 @@ function trail(...points) {
   return curve(bends, Math.max(7, Math.ceil(distance * 34 / sections)) * sections);
 }
 
-export const villageApproaches = [
+const villageApproaches = [
   [trail(library.trailhead, plazaPoint(305, 0.7), [50, -76], [48, -99], [31, -119], library.approach)],
   [trail(workshop.trailhead, plazaPoint(36, 0.65), [49, -10], [52, 15], [50, 38], workshop.approach)],
   [trail(pavilion.trailhead, plazaPoint(221, 0.62), [8, -56], [-10, -66], [-23, -72], pavilion.approach)],
@@ -140,7 +140,7 @@ export const villageLoop = [
     [-59, -72], [-48, -74], [-40, -74], pavilion.approach),
   trail(pavilion.approach, [-20, -83], [-11, -112], [6, -131], [18, -132], library.approach),
 ];
-export const riversideTrail = [
+const riversideTrail = [
   trail(upperFork, [12, -16], offsetDirection(upperWest, upper.across, -0.095), upperWest),
   trail(upperEast, offsetDirection(upperEast, upper.across, 0.10), [0, 13], [2, 31], eastFork),
 ];

@@ -1,22 +1,21 @@
 import {
   Box3, CircleGeometry, DirectionalLight, Float32BufferAttribute, HemisphereLight, Mesh, MeshBasicMaterial,
-  OrthographicCamera, Scene, Sphere, Vector3, WebGLRenderer,
+  Scene, Sphere, Vector3, WebGLRenderer,
 } from 'three';
 import { createWorldAudio } from './audio.js';
-import { createBuildingInteraction } from './building-interaction.js';
-import { characterScale, createCharacterBatch, createSurfaceCharacter } from './character.js';
-import { createPaperClouds } from './clouds.js';
-import { bindExploration } from './interaction.js';
-import { createEnvironment } from './environment.js';
-import { createGlobeVisibility } from './globe-visibility.js';
-import { landmarks, pond, villageRotation } from './landscape.js';
-import { createPlanetMovement } from './movement.js';
-import { createNavigation } from './navigation.js';
-import { createPlanet, planetRadius } from './terrain.js';
-import { createSurfacePicker } from './terrain-picker.js';
-import { createGlobeTracking } from './tracking.js';
-
-const explorationCameraHeight = 1.23;
+import { characterScale, createCharacterBatch, createSurfaceCharacter } from './character/character.js';
+import { createPaperClouds } from './environment/clouds.js';
+import { createEnvironment } from './environment/environment.js';
+import { pond, villageRotation } from './environment/landscape.js';
+import { createPlanet } from './environment/terrain.js';
+import { createBuildingInteraction } from './interaction/building-interaction.js';
+import { bindExploration } from './interaction/exploration.js';
+import { createSurfacePicker } from './interaction/terrain-picker.js';
+import { createPlanetMovement } from './movement/movement.js';
+import { createNavigation } from './movement/navigation.js';
+import { createWorldCamera } from './rendering/camera.js';
+import { createGlobeVisibility } from './rendering/globe-visibility.js';
+import { createGlobeTracking } from './rendering/tracking.js';
 
 function createContactShadow() {
   const geometry = new CircleGeometry(0.184 * characterScale, 24).rotateX(-Math.PI / 2);
@@ -32,8 +31,7 @@ export function mountPlanet(stage) {
   const scene = new Scene();
   // Picking and labels use the same world matrices as the renderer.
   scene.matrixWorldAutoUpdate = false;
-  const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 20);
-  camera.position.z = 8;
+  const { camera, setMode, setAspect, updateProjection } = createWorldCamera();
 
   const daylight = new DirectionalLight('#fff0d4', 2.34);
   daylight.position.set(-3.8, 4.8, 4.2);
@@ -69,61 +67,20 @@ export function mountPlanet(stage) {
   const pickTerrain = createSurfacePicker(planet);
   const buildings = createBuildingInteraction(stage, { planet, character, camera, environment, clouds, pickTerrain });
 
-  let aspect = 1;
-  let exploring = false;
-  let framingDirty = true;
-  let projectedZoom = camera.zoom;
   let drawingWidth = 0;
   let drawingHeight = 0;
   let drawingRatio = 0;
-  const bound = new Vector3();
   const groundUp = new Vector3();
   const shadowUp = new Vector3(0, 1, 0);
   const lastShadowPosition = new Vector3(Infinity, Infinity, Infinity);
 
   function setCameraMode(active) {
-    exploring = active;
     characterBatch.setActive(active);
-    framingDirty = true;
-    camera.position.set(0, active ? explorationCameraHeight : 0, 8);
-    camera.quaternion.identity();
-    camera.zoom = 1;
-  }
-
-  function updateFraming() {
-    const horizontal = Math.max(1, aspect);
-    const vertical = Math.max(1, 1 / aspect);
-    let halfFrame = 1.93;
-    if (!exploring) {
-      halfFrame = Math.max(planetRadius + 0.75, (signpostTop.y + 0.11) / vertical);
-      for (const landmark of landmarks) {
-        bound.copy(landmark.up).applyQuaternion(planet.quaternion);
-        const radius = planetRadius + 0.15 + landmark.height;
-        const padding = Math.hypot(landmark.width, landmark.depth) / 2;
-        const x = Math.abs(bound.x * radius) + padding * Math.sqrt(Math.max(0, 1 - bound.x ** 2));
-        const y = Math.abs(bound.y * radius + planet.position.y) + padding * Math.sqrt(Math.max(0, 1 - bound.y ** 2));
-        halfFrame = Math.max(halfFrame, (x + 0.11) / horizontal, (y + 0.11) / vertical);
-      }
-    }
-    const viewWidth = halfFrame * 2 * horizontal;
-    const viewHeight = halfFrame * 2 * vertical;
-    camera.left = -viewWidth / 2;
-    camera.right = viewWidth / 2;
-    camera.top = viewHeight / 2;
-    camera.bottom = -viewHeight / 2;
-    for (const { mesh, x, y, skyY } of clouds) {
-      mesh.position.x = x * viewWidth;
-      mesh.position.y = exploring ? explorationCameraHeight + skyY * viewHeight : y * viewHeight;
-    }
-    framingDirty = false;
+    setMode(active);
   }
 
   function render() {
-    if (framingDirty || camera.zoom !== projectedZoom) {
-      if (framingDirty) updateFraming();
-      camera.updateProjectionMatrix();
-      projectedZoom = camera.zoom;
-    }
+    updateProjection(planet, signpostTop, clouds);
     if (!lastShadowPosition.equals(character.position)) {
       lastShadowPosition.copy(character.position);
       groundUp.copy(character.position).normalize();
@@ -147,8 +104,7 @@ export function mountPlanet(stage) {
       drawingWidth = width;
       drawingHeight = height;
       drawingRatio = ratio;
-      aspect = width / height;
-      framingDirty = true;
+      setAspect(width / height);
       renderer.setDrawingBufferSize(width, height, ratio);
     } else if (!renderUnchanged) {
       return;

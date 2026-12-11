@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
-import { pages, portfolioLayout, preloadWorld } from './src/layout.js';
+import { pages, portfolioLayout, preloadWorld } from './build/portfolio-layout.js';
 
 export default defineConfig({
   base: './',

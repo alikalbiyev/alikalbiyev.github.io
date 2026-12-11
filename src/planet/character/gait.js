@@ -1,6 +1,6 @@
 import { MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { characterScale, legRig, soleInset } from './character.js';
-import { planetRadius } from './terrain.js';
+import { planetRadius } from '../environment/terrain.js';
 
 const stepLength = 0.134;
 const stepHeight = 0.025;

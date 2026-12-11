@@ -1,12 +1,8 @@
 import { MathUtils } from 'three';
-import { landmarks } from './landscape.js';
-import { planetRadius, terrainRadiusAt } from './terrain.js';
+import { landmarks } from '../environment/landscape.js';
+import { planetRadius, terrainRadiusAt } from '../environment/terrain.js';
 
 export const workshopSite = landmarks.find(landmark => landmark.design === 'workshop');
-export const workshopEnvelope = {
-  width: 1.54, depth: 1.49, height: 1.40,
-  entrance: { halfWidth: 0.31, near: 0.42, far: 0.88, depth: 0.351, height: 0.27 },
-};
 
 // The three runs make a wraparound dock, a loading step and a projecting front landing.
 export const dockRuns = [

@@ -4,7 +4,7 @@ import {
   TorusGeometry, TubeGeometry, Vector2, Vector3,
 } from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { brushTexture } from './pigment.js';
+import { brushTexture } from '../rendering/pigment.js';
 import { postboxGround, postboxParcels } from './postbox-site.js';
 
 const pine = '#a9774d';

@@ -1,5 +1,5 @@
 import { MathUtils, Quaternion, Vector3 } from 'three';
-import { planetRadius } from './terrain.js';
+import { planetRadius } from '../environment/terrain.js';
 
 export function createWalkRoute(from, waypoints, clear) {
   const turn = new Quaternion();

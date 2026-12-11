@@ -1,14 +1,14 @@
 import { Group, Vector3 } from 'three';
-import { buildLandmark } from './buildings.js';
-import { libraryEnvelope } from './library.js';
-import { workshopBlockers } from './workshop-site.js';
+import { buildLandmark } from '../buildings/buildings.js';
+import { landmarkEnvelopes } from '../buildings/envelopes.js';
+import { pavilionBlockers } from '../buildings/pavilion-site.js';
+import { postboxBlockers } from '../buildings/postbox-site.js';
+import { workshopBlockers } from '../buildings/workshop-site.js';
+import { createPaperBatch } from '../rendering/paper.js';
 import {
   bridgeDeckHeight, bridges, direction, isNearPath, isWater, landmarks, offsetDirection,
   paths, plaza, pond, river, tangentFrame, villageLoop, villageSpokes,
 } from './landscape.js';
-import { createPaperBatch } from './paper.js';
-import { pavilionBlockers } from './pavilion-site.js';
-import { postboxBlockers } from './postbox-site.js';
 import { createSignpost } from './signpost.js';
 import { createSheets } from './surfaces.js';
 import { planetRadius, terrainRadiusAt } from './terrain.js';
@@ -152,7 +152,7 @@ export function createEnvironment(terrain) {
   for (const landmark of landmarks) {
     buildLandmark(batch, landmark, radiusAt(landmark.up));
     blockers.push({ ...landmark, radius: Math.hypot(landmark.width, landmark.depth) / (2 * planetRadius), kind: landmark.id });
-    const size = landmark.design === 'library' ? libraryEnvelope : landmark;
+    const size = landmark.design === 'library' ? landmarkEnvelopes.library : landmark;
     if (landmark.design === 'workshop') shadowAt(landmark.up, 0.82, 0.79);
     else if (landmark.design === 'pavilion') shadowAt(landmark.up, 0.91, 0.91);
     else if (landmark.design === 'postbox') shadowAt(landmark.up, 0.33, 0.36);
@@ -227,7 +227,7 @@ export function createEnvironment(terrain) {
     if (block.design === 'pavilion') return pavilionBlockers();
     if (block.design === 'postbox') return postboxBlockers();
     if (block.design !== 'library') return block;
-    const { width, depth } = libraryEnvelope;
+    const { width, depth } = landmarkEnvelopes.library;
     return { ...block, width, depth, radius: Math.hypot(width, depth) / (2 * planetRadius) };
   });
   return {

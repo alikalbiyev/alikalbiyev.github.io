@@ -1,7 +1,7 @@
 import { BoxGeometry, DynamicDrawUsage, Group, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, Vector3 } from 'three';
 import { addJacketDetails, addPortrait, skinTone } from './character-art.js';
-import { villageRotation, villageSpawn } from './landscape.js';
-import { createTerrainSampler } from './terrain.js';
+import { villageRotation, villageSpawn } from '../environment/landscape.js';
+import { createTerrainSampler } from '../environment/terrain.js';
 
 export const characterScale = 0.60;
 export const soleInset = 0.005 * characterScale;
@@ -41,7 +41,7 @@ function addPivot(parent, name, x, y) {
   return pivot;
 }
 
-export function createCharacter() {
+function createCharacter() {
   const character = new Group();
   character.name = 'Paper explorer';
   character.scale.setScalar(characterScale);

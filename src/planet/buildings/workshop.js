@@ -3,7 +3,7 @@ import {
   Shape, TorusGeometry, Vector2, Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { brushTexture } from './pigment.js';
+import { brushTexture } from '../rendering/pigment.js';
 import { dockPoint, dockRuns, workshopSite } from './workshop-site.js';
 
 const honey = '#c89057';

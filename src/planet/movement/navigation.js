@@ -1,8 +1,8 @@
 import { Quaternion, Vector3 } from 'three';
-import { characterClearance } from './character.js';
-import { bridges, isBridgeLane, pond, river } from './landscape.js';
+import { characterClearance } from '../character/character.js';
+import { bridges, isBridgeLane, pond, river } from '../environment/landscape.js';
 import { createRouteFrontier } from './route-frontier.js';
-import { planetRadius } from './terrain.js';
+import { planetRadius } from '../environment/terrain.js';
 
 function buildingPlanes(block) {
   return [[block.right, block.width], [block.forward, block.depth]].flatMap(([axis, size]) => {

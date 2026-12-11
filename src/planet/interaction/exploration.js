@@ -1,10 +1,13 @@
 import { Raycaster, Vector2 } from 'three';
-import { prefetchPage } from '../navigation-prefetch.js';
-import { coverPage, revealPage } from '../page-loading.js';
-import { buildingPage, forgetWorld, readWorld, saveWorld } from '../world-state.js';
+import { prefetchPage } from '../../site/navigation-prefetch.js';
+import { coverPage, revealPage } from '../../site/page-loading.js';
+import { buildingPage, forgetWorld, readWorld, saveWorld } from '../../site/world-state.js';
 import { createEntranceTransition } from './entrance-transition.js';
 
-export function bindExploration(home, { canvas, camera, planet, character, buildings, movement, tracking, audio, walkSurfaces, pickTerrain, render, resize, setCameraMode }) {
+export function bindExploration(home, {
+  canvas, camera, planet, character, buildings, movement, tracking, audio,
+  walkSurfaces, pickTerrain, render, resize, setCameraMode,
+}) {
   const start = home.querySelector('.explore-button');
   const exit = home.querySelector('.exit-exploration');
   const controls = home.querySelector('.exploration-controls');

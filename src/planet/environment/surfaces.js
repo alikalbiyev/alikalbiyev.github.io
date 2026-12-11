@@ -1,7 +1,7 @@
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh, MeshLambertMaterial, Vector3 } from 'three';
 import { conformToTerrain } from './ground-projection.js';
 import { offsetDirection, tangentFrame } from './landscape.js';
-import { brushTexture, paintWash } from './pigment.js';
+import { brushTexture, paintWash } from '../rendering/pigment.js';
 import { planetRadius } from './terrain.js';
 
 export function createSheets(radiusAt, transparent = false) {
