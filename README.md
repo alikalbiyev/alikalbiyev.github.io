@@ -1,14 +1,16 @@
-This is my project 4 for ADA university, which we should build a portfolio website for ourselves. I had many ideas in my mind, but most of them were out of my capability. Still the concept I chose looks great for me.
+This is my project 4 for Principles of Information Systems class at ADA university, which we should build a portfolio website for ourselves.I have used OpenAI Codex and VSCode for my coding. Out of many ideas in my mind I chose this one.
 My concept is an interactive 3d planet, containing my portfolio.
-I have used OpenAI Codex for the coding.
-First I wrote an general prompt to my chat ai to plan how I am gonna make the website.
-
-## Audio credits
-
-- `src/assets/audio/willow-and-paper.mp3` is an original instrumental loop composed for Ali's World, with synthesized felt piano, plucked strings and flute.
-- `src/assets/audio/village-sounds.mp3` contains original synthesized wind, stream, birdsong and grass, dirt and wood footsteps.
-- The paper click, page turn and building chime are original Web Audio synthesis in `src/planet/audio.js`.
-
-The audio is dedicated to the public domain under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/). No third-party music, recordings or samples are included.
+The planet has 4 interactive buildings, each one showing different page about me.The pages are About Me, Projects, Personal Interests ,and Contact.
+The visitors can freely explore buildings and planet.For those who prefer standart websites,I added a navigation menu also.
+Most of the ideas behind the website came from me.I used AI primarily for coding.I guide dboth chat and code model through development.
+ The Development Timeline:
+ 1) Planning
+ 2) Setting up the project and structure
+ 3) Designing planet,buildings and mechanics
+ 4) Creating the portfolio pages and adding info
+ 5) Polishing the design
+ 6) Optimizing the performance
+ 7) Testing
+ 8) Publishing
 
 
